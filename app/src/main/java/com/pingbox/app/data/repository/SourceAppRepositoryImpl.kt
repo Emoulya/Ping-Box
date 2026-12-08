@@ -5,8 +5,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import com.pingbox.app.core.dispatchers.DispatcherProvider
 import com.pingbox.app.data.local.db.AllowedAppEntity
 import com.pingbox.app.data.local.db.PingBoxDatabaseProvider
@@ -67,7 +67,7 @@ class SourceAppRepositoryImpl @Inject constructor(
         )
         val smsEntries = queryActivitiesSafe(
             pm,
-            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
+            Intent(Intent.ACTION_SENDTO, "smsto:".toUri())
         )
         val dialerEntries = queryActivitiesSafe(
             pm,

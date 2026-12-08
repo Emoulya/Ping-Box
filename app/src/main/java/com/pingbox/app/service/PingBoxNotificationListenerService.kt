@@ -5,6 +5,7 @@ import android.app.Person
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -165,15 +166,32 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
         selfPerson: Person?
     ): List<RawChatMessage> {
         if (bundles.isNullOrEmpty()) return emptyList()
-        val parsed = Notification.MessagingStyle.Message.getMessagesFromBundleArray(bundles)
-        return parsed.mapNotNull { message ->
-            val messageText = message.text?.toString() ?: return@mapNotNull null
-            val sender = message.senderPerson
-            val isSelf = sender == null || isMatchingPerson(sender, selfPerson)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val parsed = Notification.MessagingStyle.Message.getMessagesFromBundleArray(bundles)
+            return parsed.mapNotNull { message ->
+                val messageText = message.text?.toString() ?: return@mapNotNull null
+                val sender = message.senderPerson
+                val isSelf = sender == null || isMatchingPerson(sender, selfPerson)
+                RawChatMessage(
+                    senderName = sender?.name?.toString(),
+                    text = messageText,
+                    timestamp = message.timestamp,
+                    isSelf = isSelf
+                )
+            }
+        }
+
+        return bundles.mapNotNull { item ->
+            val bundle = item as? Bundle ?: return@mapNotNull null
+            val messageText = bundle.getCharSequence("text")?.toString() ?: return@mapNotNull null
+            val sender = BundleCompat.getParcelable(bundle, "sender_person", Person::class.java)
+            val fallbackSenderName = sender?.name?.toString() ?: bundle.getCharSequence("sender")?.toString()
+            val isSelf = (sender == null && fallbackSenderName == null) ||
+                (sender != null && isMatchingPerson(sender, selfPerson))
             RawChatMessage(
-                senderName = sender?.name?.toString(),
+                senderName = fallbackSenderName,
                 text = messageText,
-                timestamp = message.timestamp,
+                timestamp = bundle.getLong("time", 0L),
                 isSelf = isSelf
             )
         }
