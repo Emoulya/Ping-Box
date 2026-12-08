@@ -1,0 +1,26 @@
+# Gradle & Android Studio
+.gradle/
+build/
+*/build/
+.idea/
+*.iml
+local.properties
+.cxx/
+captures/
+*.hprof
+
+# Signing & Secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local agent skills / scratch
+.agents/
