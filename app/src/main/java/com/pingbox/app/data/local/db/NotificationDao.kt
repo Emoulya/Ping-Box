@@ -123,7 +123,7 @@ interface NotificationDao {
     @Query(
         """
         DELETE FROM notification_records
-        WHERE appPackage = :appPackage AND (:includePinned = 1 OR isPinned = 0)
+        WHERE appPackage = :packageName AND (:includePinned = 1 OR isPinned = 0)
         """
     )
     suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int
