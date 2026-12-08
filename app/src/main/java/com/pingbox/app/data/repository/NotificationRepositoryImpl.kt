@@ -1,0 +1,152 @@
+package com.pingbox.app.data.repository
+
+import com.pingbox.app.core.dispatchers.DispatcherProvider
+import com.pingbox.app.data.local.db.FtsQuerySanitizer
+import com.pingbox.app.data.local.db.NotificationMessageEntity
+import com.pingbox.app.data.local.db.NotificationRecordEntity
+import com.pingbox.app.data.local.db.NotificationRecordWithMessages
+import com.pingbox.app.data.local.db.PingBoxDatabaseProvider
+import com.pingbox.app.domain.model.ArchiveFilter
+import com.pingbox.app.domain.model.ChatMessageItem
+import com.pingbox.app.domain.model.DailySummary
+import com.pingbox.app.domain.model.NotificationRecord
+import com.pingbox.app.domain.model.UserSettings
+import com.pingbox.app.domain.repository.NotificationRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@Singleton
+class NotificationRepositoryImpl @Inject constructor(
+    private val databaseProvider: PingBoxDatabaseProvider,
+    private val dispatcherProvider: DispatcherProvider
+) : NotificationRepository {
+
+    override fun observeDailySummaries(filter: ArchiveFilter): Flow<List<DailySummary>> = flow {
+        val dao = databaseProvider.get().notificationDao()
+        val query = FtsQuerySanitizer.buildDailySummaryQuery(filter)
+        emitAll(
+            dao.observeDailySummaries(query).map { rows ->
+                rows.map { row ->
+                    DailySummary(
+                        epochDay = row.epochDay,
+                        totalCount = row.totalCount,
+                        pinnedCount = row.pinnedCount,
+                        latestReceivedAt = row.latestReceivedAt,
+                        topAppPackages = row.appPackagesCsv
+                            ?.split(',')
+                            ?.asSequence()
+                            ?.map { it.trim() }
+                            ?.filter { it.isNotEmpty() }
+                            ?.distinct()
+                            ?.take(4)
+                            ?.toList()
+                            ?: emptyList()
+                    )
+                }
+            }
+        )
+    }
+
+    override fun observeDayRecords(
+        epochDay: Long,
+        filter: ArchiveFilter
+    ): Flow<List<NotificationRecord>> = flow {
+        val dao = databaseProvider.get().notificationDao()
+        val query = FtsQuerySanitizer.buildRecordsQuery(filter = filter, fixedEpochDay = epochDay)
+        emitAll(dao.observeRecordsWithMessages(query).map { list -> list.map { it.toDomain() } })
+    }
+
+    override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> = flow {
+        val dao = databaseProvider.get().notificationDao()
+        val query = FtsQuerySanitizer.buildRecordsQuery(filter = filter, fixedEpochDay = null, limit = 150)
+        emitAll(dao.observeRecordsWithMessages(query).map { list -> list.map { it.toDomain() } })
+    }
+
+    override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> = flow {
+        val dao = databaseProvider.get().notificationDao()
+        emitAll(dao.observeRecordDetail(recordId).map { it?.toDomain() })
+    }
+
+    override fun observeRecordedApps(): Flow<List<Pair<String, String>>> = flow {
+        val dao = databaseProvider.get().notificationDao()
+        emitAll(dao.observeRecordedApps().map { list -> list.map { it.appPackage to it.appName } })
+    }
+
+    override suspend fun togglePin(recordId: Long): Boolean? = withContext(dispatcherProvider.io) {
+        val dao = databaseProvider.get().notificationDao()
+        val current = dao.getPinState(recordId) ?: return@withContext null
+        val target = !current
+        dao.setPinned(recordId, target)
+        target
+    }
+
+    override suspend fun deleteRecord(recordId: Long) = withContext(dispatcherProvider.io) {
+        databaseProvider.get().notificationDao().deleteRecordById(recordId)
+    }
+
+    override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int =
+        withContext(dispatcherProvider.io) {
+            databaseProvider.get().notificationDao().deleteByDay(epochDay, includePinned)
+        }
+
+    override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int =
+        withContext(dispatcherProvider.io) {
+            databaseProvider.get().notificationDao().deleteByPackage(packageName, includePinned)
+        }
+
+    override suspend fun deleteAll(includePinned: Boolean): Int =
+        withContext(dispatcherProvider.io) {
+            databaseProvider.get().notificationDao().deleteAll(includePinned)
+        }
+
+    override suspend fun purgeExpiredRecords(retentionDays: Int): Int =
+        withContext(dispatcherProvider.io) {
+            if (retentionDays <= UserSettings.RETENTION_FOREVER) return@withContext 0
+            val cutoffMillis = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(retentionDays.toLong())
+            databaseProvider.get().notificationDao().deleteNonPinnedOlderThan(cutoffMillis)
+        }
+}
+
+internal fun NotificationRecordWithMessages.toDomain(): NotificationRecord =
+    record.toDomain(messages.sortedBy { it.sentAt }.map { it.toDomain() })
+
+internal fun NotificationRecordEntity.toDomain(
+    messages: List<ChatMessageItem> = emptyList()
+): NotificationRecord = NotificationRecord(
+    id = id,
+    appPackage = appPackage,
+    appName = appName,
+    notificationKey = notificationKey,
+    groupKey = groupKey,
+    conversationKey = conversationKey,
+    channelId = channelId,
+    title = title,
+    body = body,
+    subText = subText,
+    conversationTitle = conversationTitle,
+    styleType = styleType,
+    isGroupConversation = isGroupConversation,
+    isSystemRedacted = isSystemRedacted,
+    isPinned = isPinned,
+    receivedAt = receivedAt,
+    receivedDateEpochDay = receivedDateEpochDay,
+    updatedAt = updatedAt,
+    dismissedAt = dismissedAt,
+    messages = messages
+)
+
+internal fun NotificationMessageEntity.toDomain(): ChatMessageItem = ChatMessageItem(
+    id = id,
+    senderName = senderName,
+    messageText = messageText,
+    sentAt = sentAt,
+    isSelf = isSelf
+)

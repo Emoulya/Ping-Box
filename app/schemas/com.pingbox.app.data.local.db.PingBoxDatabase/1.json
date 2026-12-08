@@ -1,0 +1,406 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "39b5158c87c062a81ae65a427e687736",
+    "entities": [
+      {
+        "tableName": "notification_records",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `appPackage` TEXT NOT NULL, `appName` TEXT NOT NULL, `notificationKey` TEXT NOT NULL, `groupKey` TEXT, `conversationKey` TEXT, `channelId` TEXT, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `fullSearchText` TEXT NOT NULL, `subText` TEXT, `conversationTitle` TEXT, `styleType` TEXT NOT NULL, `isGroupConversation` INTEGER NOT NULL, `isSystemRedacted` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, `contentFingerprint` TEXT NOT NULL, `receivedAt` INTEGER NOT NULL, `receivedDateEpochDay` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `dismissedAt` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appPackage",
+            "columnName": "appPackage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appName",
+            "columnName": "appName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notificationKey",
+            "columnName": "notificationKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "groupKey",
+            "columnName": "groupKey",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conversationKey",
+            "columnName": "conversationKey",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "channelId",
+            "columnName": "channelId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullSearchText",
+            "columnName": "fullSearchText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subText",
+            "columnName": "subText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "conversationTitle",
+            "columnName": "conversationTitle",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "styleType",
+            "columnName": "styleType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isGroupConversation",
+            "columnName": "isGroupConversation",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSystemRedacted",
+            "columnName": "isSystemRedacted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPinned",
+            "columnName": "isPinned",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentFingerprint",
+            "columnName": "contentFingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedAt",
+            "columnName": "receivedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedDateEpochDay",
+            "columnName": "receivedDateEpochDay",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dismissedAt",
+            "columnName": "dismissedAt",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_notification_records_receivedDateEpochDay_receivedAt",
+            "unique": false,
+            "columnNames": [
+              "receivedDateEpochDay",
+              "receivedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_receivedDateEpochDay_receivedAt` ON `${TABLE_NAME}` (`receivedDateEpochDay`, `receivedAt`)"
+          },
+          {
+            "name": "index_notification_records_appPackage_receivedAt",
+            "unique": false,
+            "columnNames": [
+              "appPackage",
+              "receivedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_appPackage_receivedAt` ON `${TABLE_NAME}` (`appPackage`, `receivedAt`)"
+          },
+          {
+            "name": "index_notification_records_isPinned_receivedAt",
+            "unique": false,
+            "columnNames": [
+              "isPinned",
+              "receivedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_isPinned_receivedAt` ON `${TABLE_NAME}` (`isPinned`, `receivedAt`)"
+          },
+          {
+            "name": "index_notification_records_appPackage_contentFingerprint_receivedAt",
+            "unique": false,
+            "columnNames": [
+              "appPackage",
+              "contentFingerprint",
+              "receivedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_appPackage_contentFingerprint_receivedAt` ON `${TABLE_NAME}` (`appPackage`, `contentFingerprint`, `receivedAt`)"
+          },
+          {
+            "name": "index_notification_records_conversationKey_receivedDateEpochDay",
+            "unique": false,
+            "columnNames": [
+              "conversationKey",
+              "receivedDateEpochDay"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_conversationKey_receivedDateEpochDay` ON `${TABLE_NAME}` (`conversationKey`, `receivedDateEpochDay`)"
+          },
+          {
+            "name": "index_notification_records_notificationKey_dismissedAt",
+            "unique": false,
+            "columnNames": [
+              "notificationKey",
+              "dismissedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_records_notificationKey_dismissedAt` ON `${TABLE_NAME}` (`notificationKey`, `dismissedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "notification_messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `recordId` INTEGER NOT NULL, `senderName` TEXT, `messageText` TEXT NOT NULL, `sentAt` INTEGER NOT NULL, `isSelf` INTEGER NOT NULL, `messageHash` TEXT NOT NULL, FOREIGN KEY(`recordId`) REFERENCES `notification_records`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderName",
+            "columnName": "senderName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "messageText",
+            "columnName": "messageText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sentAt",
+            "columnName": "sentAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSelf",
+            "columnName": "isSelf",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageHash",
+            "columnName": "messageHash",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_notification_messages_recordId_sentAt",
+            "unique": false,
+            "columnNames": [
+              "recordId",
+              "sentAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_messages_recordId_sentAt` ON `${TABLE_NAME}` (`recordId`, `sentAt`)"
+          },
+          {
+            "name": "index_notification_messages_recordId_messageHash",
+            "unique": false,
+            "columnNames": [
+              "recordId",
+              "messageHash"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notification_messages_recordId_messageHash` ON `${TABLE_NAME}` (`recordId`, `messageHash`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "notification_records",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "recordId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "notification_records_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`appName` TEXT NOT NULL, `title` TEXT NOT NULL, `fullSearchText` TEXT NOT NULL, content=`notification_records`)",
+        "fields": [
+          {
+            "fieldPath": "appName",
+            "columnName": "appName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullSearchText",
+            "columnName": "fullSearchText",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "notification_records",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notification_records_fts_BEFORE_UPDATE BEFORE UPDATE ON `notification_records` BEGIN DELETE FROM `notification_records_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notification_records_fts_BEFORE_DELETE BEFORE DELETE ON `notification_records` BEGIN DELETE FROM `notification_records_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notification_records_fts_AFTER_UPDATE AFTER UPDATE ON `notification_records` BEGIN INSERT INTO `notification_records_fts`(`docid`, `appName`, `title`, `fullSearchText`) VALUES (NEW.`rowid`, NEW.`appName`, NEW.`title`, NEW.`fullSearchText`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_notification_records_fts_AFTER_INSERT AFTER INSERT ON `notification_records` BEGIN INSERT INTO `notification_records_fts`(`docid`, `appName`, `title`, `fullSearchText`) VALUES (NEW.`rowid`, NEW.`appName`, NEW.`title`, NEW.`fullSearchText`); END"
+        ]
+      },
+      {
+        "tableName": "allowed_apps",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`packageName` TEXT NOT NULL, `appName` TEXT NOT NULL, `isAllowed` INTEGER NOT NULL, `isSystemApp` INTEGER NOT NULL, `captureCount` INTEGER NOT NULL, `lastCapturedAt` INTEGER, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`packageName`))",
+        "fields": [
+          {
+            "fieldPath": "packageName",
+            "columnName": "packageName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appName",
+            "columnName": "appName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAllowed",
+            "columnName": "isAllowed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSystemApp",
+            "columnName": "isSystemApp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "captureCount",
+            "columnName": "captureCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastCapturedAt",
+            "columnName": "lastCapturedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "packageName"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_allowed_apps_isAllowed_appName",
+            "unique": false,
+            "columnNames": [
+              "isAllowed",
+              "appName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_allowed_apps_isAllowed_appName` ON `${TABLE_NAME}` (`isAllowed`, `appName`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '39b5158c87c062a81ae65a427e687736')"
+    ]
+  }
+}

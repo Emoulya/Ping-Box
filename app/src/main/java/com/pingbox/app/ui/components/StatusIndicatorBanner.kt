@@ -1,0 +1,191 @@
+package com.pingbox.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.pingbox.app.domain.model.ListenerHealth
+import com.pingbox.app.ui.theme.PingBoxColors
+import com.pingbox.app.ui.theme.PingBoxIcons
+import com.pingbox.app.ui.theme.PingBoxSpacing
+
+/**
+ * Indikator status layanan pencatatan di halaman utama sesuai kebutuhan keandalan PingBox.
+ */
+@Composable
+fun StatusIndicatorBanner(
+    health: ListenerHealth,
+    onOpenListenerSettings: () -> Unit,
+    onRequestRebind: () -> Unit,
+    onRequestBatteryExemption: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    when {
+        !health.isNotificationAccessEnabled -> {
+            AlertBannerCard(
+                modifier = modifier,
+                title = "Pencatatan terhenti",
+                description = "Akses notifikasi belum aktif sehingga pesan masuk tidak tercatat",
+                actionLabel = "Aktifkan",
+                isError = true,
+                onAction = onOpenListenerSettings
+            )
+        }
+
+        !health.isServiceConnected -> {
+            AlertBannerCard(
+                modifier = modifier,
+                title = "Koneksi layanan tertunda",
+                description = "Izin aktif namun pendengar belum terhubung ulang oleh sistem",
+                actionLabel = "Hubungkan",
+                isError = false,
+                onAction = onRequestRebind
+            )
+        }
+
+        !health.isIgnoringBatteryOptimizations -> {
+            AlertBannerCard(
+                modifier = modifier,
+                title = "Optimasi baterai aktif",
+                description = "Sistem dapat menghentikan pencatatan otomatis saat aplikasi tertutup",
+                actionLabel = "Atur baterai",
+                isError = false,
+                onAction = onRequestBatteryExemption
+            )
+        }
+
+        else -> {
+            val shape = RoundedCornerShape(PingBoxSpacing.ControlRadius)
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(PingBoxColors.InkCard)
+                    .border(1.dp, PingBoxColors.InkHairline, shape)
+                    .padding(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(PingBoxColors.Positive)
+                )
+                val appCountLabel = if (health.allowedAppCount == 0) {
+                    "Pencatatan aktif · Belum ada aplikasi dipilih"
+                } else {
+                    "Pencatatan aktif · ${health.allowedAppCount} aplikasi dipantau"
+                }
+                Text(
+                    text = appCountLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PingBoxColors.TextSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlertBannerCard(
+    title: String,
+    description: String,
+    actionLabel: String,
+    isError: Boolean,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) PingBoxColors.NegativeTint else PingBoxColors.AmberTint
+    val borderColor = if (isError) PingBoxColors.NegativeBorder else PingBoxColors.AmberBorder
+    val accentColor = if (isError) PingBoxColors.Negative else PingBoxColors.AmberAccent
+    val shape = RoundedCornerShape(PingBoxSpacing.CardRadius)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(containerColor)
+            .border(1.dp, borderColor, shape)
+            .padding(PingBoxSpacing.CompactCardPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.sm)
+    ) {
+        Icon(
+            imageVector = PingBoxIcons.ShieldAlert,
+            contentDescription = null,
+            tint = accentColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(PingBoxSpacing.xxs)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = PingBoxColors.TextPrimary
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = PingBoxColors.TextSecondary
+            )
+        }
+        if (isError) {
+            Button(
+                onClick = onAction,
+                shape = RoundedCornerShape(PingBoxSpacing.ControlRadius),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PingBoxColors.Negative,
+                    contentColor = PingBoxColors.TextPrimary
+                ),
+                contentPadding = PaddingValues(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
+                modifier = Modifier.heightIn(min = 36.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        } else {
+            OutlinedButton(
+                onClick = onAction,
+                shape = RoundedCornerShape(PingBoxSpacing.ControlRadius),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = PingBoxColors.AmberAccent
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, PingBoxColors.AmberBorder),
+                contentPadding = PaddingValues(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
+                modifier = Modifier.heightIn(min = 36.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
