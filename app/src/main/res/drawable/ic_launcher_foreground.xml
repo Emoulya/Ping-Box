@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kotak arsip presisi dengan sudut membulat -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,34 L74,34 A6,6 0 0,1 80,40 L80,68 A6,6 0 0,1 74,74 L34,74 A6,6 0 0,1 28,68 L28,40 A6,6 0 0,1 34,34 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#EEF0F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Baki surat / pembatas arsip -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,55 L44,55 L48,60 L60,60 L64,55 L80,55"
+        android:strokeWidth="3.2"
+        android:strokeColor="#EEF0F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Garis indeks -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40,45 L60,45"
+        android:strokeWidth="3"
+        android:strokeColor="#A3A9B8"
+        android:strokeLineCap="round" />
+    <!-- Titik penanda amber (Signature detail PingBox) -->
+    <path
+        android:fillColor="#F0A83E"
+        android:pathData="M71,44m-4.5,0a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0" />
+</vector>
