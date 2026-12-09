@@ -1,7 +1,10 @@
 package com.pingbox.app.ui.archive
 
 import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.pingbox.app.core.dispatchers.DispatcherProvider
 import com.pingbox.app.domain.model.ArchiveFilter
@@ -12,6 +15,10 @@ import com.pingbox.app.domain.model.SourceApp
 import com.pingbox.app.domain.repository.NotificationRepository
 import com.pingbox.app.domain.repository.SourceAppRepository
 import com.pingbox.app.service.ListenerHealthMonitor
+import com.pingbox.app.service.PingBoxNotificationListenerService
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import org.robolectric.Shadows
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -200,5 +207,41 @@ class ArchiveViewModelTest {
         assertEquals(1, cleared.dailySummaries.size)
 
         collector.cancel()
+    }
+
+    @Test
+    fun `initial uiState preserves granted permission health before database flows emit`() = runTest(testDispatcher) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val listenerComponent = ComponentName(context, PingBoxNotificationListenerService::class.java)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        Shadows.shadowOf(nm).setNotificationListenerAccessGranted(listenerComponent, true)
+        Settings.Secure.putString(
+            context.contentResolver,
+            "enabled_notification_listeners",
+            listenerComponent.flattenToString()
+        )
+
+        val slowRepo = object : NotificationRepository {
+            private fun neverEmit(): Flow<Nothing> = flow { awaitCancellation() }
+            override fun observeDailySummaries(filter: ArchiveFilter): Flow<List<DailySummary>> = neverEmit()
+            override fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
+            override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
+            override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> = neverEmit()
+            override fun observeRecordedApps(): Flow<List<Pair<String, String>>> = neverEmit()
+            override suspend fun togglePin(recordId: Long): Boolean? = null
+            override suspend fun deleteRecord(recordId: Long) {}
+            override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int = 0
+            override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int = 0
+            override suspend fun deleteAll(includePinned: Boolean): Int = 0
+            override suspend fun purgeExpiredRecords(retentionDays: Int): Int = 0
+        }
+
+        val monitor = ListenerHealthMonitor(context, FakeSourceAppRepository(), dispatchers)
+        val vm = ArchiveViewModel(slowRepo, monitor)
+
+        val initialHealth = vm.uiState.value.health
+        assertTrue(initialHealth.isNotificationAccessEnabled)
+        assertFalse(initialHealth.isServiceConnected)
+        assertTrue(initialHealth.isCheckingConnection)
     }
 }
