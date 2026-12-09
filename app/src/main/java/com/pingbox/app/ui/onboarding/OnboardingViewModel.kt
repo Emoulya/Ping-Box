@@ -59,7 +59,7 @@ class OnboardingViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = OnboardingUiState()
+        initialValue = OnboardingUiState(health = healthMonitor.health.value)
     )
 
     init {

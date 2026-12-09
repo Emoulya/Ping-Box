@@ -59,6 +59,32 @@ fun StatusIndicatorBanner(
             )
         }
 
+        !health.isServiceConnected && health.isCheckingConnection -> {
+            val shape = RoundedCornerShape(PingBoxSpacing.ControlRadius)
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(PingBoxColors.InkCard)
+                    .border(1.dp, PingBoxColors.InkHairline, shape)
+                    .padding(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(PingBoxColors.AmberAccent)
+                )
+                Text(
+                    text = "Menyambungkan layanan pencatat...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PingBoxColors.TextSecondary
+                )
+            }
+        }
+
         !health.isServiceConnected -> {
             val shape = RoundedCornerShape(PingBoxSpacing.CardRadius)
             Column(
