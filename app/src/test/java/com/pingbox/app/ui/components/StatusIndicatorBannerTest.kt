@@ -85,4 +85,24 @@ class StatusIndicatorBannerTest {
         composeTestRule.onNodeWithText("Mulai otomatis").performClick()
         assertTrue(openedAutostart)
     }
+
+    @Test
+    fun `shows calm connecting state without red alert when cold starting with permission`() {
+        composeTestRule.setContent {
+            PingBoxTheme {
+                StatusIndicatorBanner(
+                    health = ListenerHealth(
+                        isNotificationAccessEnabled = true,
+                        isServiceConnected = false,
+                        isCheckingConnection = true
+                    ),
+                    onOpenListenerSettings = {},
+                    onRequestRebind = {},
+                    onRequestBatteryExemption = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Menyambungkan layanan pencatat...").assertIsDisplayed()
+    }
 }

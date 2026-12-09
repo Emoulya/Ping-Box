@@ -20,6 +20,7 @@ data class ListenerHealth(
     val isServiceConnected: Boolean = false,
     val isIgnoringBatteryOptimizations: Boolean = true,
     val allowedAppCount: Int = 0,
+    val isCheckingConnection: Boolean = false,
     val isReconnecting: Boolean = false,
     val rebindFailed: Boolean = false,
     val supportsAutostartSettings: Boolean = false

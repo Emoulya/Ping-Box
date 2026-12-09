@@ -78,7 +78,7 @@ class ArchiveViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ArchiveUiState()
+        initialValue = ArchiveUiState(health = healthMonitor.health.value)
     )
 
     fun onQueryChange(query: String) {

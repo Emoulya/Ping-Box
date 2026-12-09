@@ -49,6 +49,7 @@ class SettingsViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState(
+            health = healthMonitor.health.value,
             canUseBiometricOrDeviceLock = appLockManager.canUseDeviceAuthentication()
         )
     )
