@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -97,43 +98,36 @@ fun SourcesScreen(
         item(key = "filter_tabs") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs)) {
-                    SourceFilterTab.entries.forEach { tab ->
-                        val selected = tab == uiState.selectedTab
-                        FilterChip(
+                SourceFilterTab.entries.forEach { tab ->
+                    val selected = tab == uiState.selectedTab
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.onSelectTab(tab) },
+                        shape = RoundedCornerShape(PingBoxSpacing.ChipRadius),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = PingBoxColors.InkCard,
+                            labelColor = PingBoxColors.TextSecondary,
+                            selectedContainerColor = PingBoxColors.AmberTint,
+                            selectedLabelColor = PingBoxColors.AmberAccent
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
                             selected = selected,
-                            onClick = { viewModel.onSelectTab(tab) },
-                            shape = RoundedCornerShape(PingBoxSpacing.ChipRadius),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = PingBoxColors.InkCard,
-                                labelColor = PingBoxColors.TextSecondary,
-                                selectedContainerColor = PingBoxColors.AmberTint,
-                                selectedLabelColor = PingBoxColors.AmberAccent
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = PingBoxColors.InkHairline,
-                                selectedBorderColor = PingBoxColors.AmberBorder
-                            ),
-                            label = {
-                                Text(tab.label, style = MaterialTheme.typography.labelLarge)
-                            }
-                        )
-                    }
-                }
-
-                if (uiState.allowedCount > 0) {
-                    TextButton(onClick = viewModel::onDisableAllAllowed) {
-                        Text(
-                            text = "Matikan semua",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PingBoxColors.TextMuted
-                        )
-                    }
+                            borderColor = PingBoxColors.InkHairline,
+                            selectedBorderColor = PingBoxColors.AmberBorder
+                        ),
+                        label = {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -148,14 +142,28 @@ fun SourcesScreen(
                     .border(1.dp, PingBoxColors.InkHairline, shape)
                     .clickable { viewModel.onToggleShowSystemApps(!uiState.showSystemApps) }
                     .padding(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Tampilkan aplikasi sistem tersembunyi",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PingBoxColors.TextSecondary
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Tampilkan aplikasi sistem",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PingBoxColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Sertakan layanan tersembunyi bawaan perangkat",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PingBoxColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Switch(
                     checked = uiState.showSystemApps,
                     onCheckedChange = viewModel::onToggleShowSystemApps,
@@ -167,6 +175,43 @@ fun SourcesScreen(
                         uncheckedBorderColor = PingBoxColors.InkHairlineStrong
                     )
                 )
+            }
+        }
+
+        item(key = "list_meta_actions") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = PingBoxSpacing.xxs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${uiState.apps.size} aplikasi ditampilkan",
+                    style = PingBoxMonoStyle.copy(
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize
+                    ),
+                    color = PingBoxColors.TextMuted
+                )
+
+                if (uiState.allowedCount > 0) {
+                    TextButton(
+                        onClick = viewModel::onDisableAllAllowed,
+                        contentPadding = PaddingValues(
+                            horizontal = PingBoxSpacing.xs,
+                            vertical = PingBoxSpacing.xxs
+                        ),
+                        modifier = Modifier.heightIn(min = 32.dp)
+                    ) {
+                        Text(
+                            text = "Matikan semua",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PingBoxColors.AmberAccent,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
             }
         }
 
