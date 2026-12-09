@@ -222,6 +222,20 @@ fun SettingsScreen(
                         }
                     )
 
+                    if (uiState.health.supportsAutostartSettings) {
+                        DiagnosticStatusRow(
+                            label = "Mulai otomatis (Latar belakang)",
+                            value = if (uiState.health.isServiceConnected) "Terhubung" else "Periksa izin OS",
+                            isPositive = uiState.health.isServiceConnected,
+                            actionLabel = "Atur",
+                            onAction = {
+                                context.startActivity(
+                                    viewModel.healthMonitor.createAutostartSettingsIntent()
+                                )
+                            }
+                        )
+                    }
+
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.sm),
                         verticalAlignment = Alignment.Top,

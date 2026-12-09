@@ -60,4 +60,29 @@ class StatusIndicatorBannerTest {
 
         composeTestRule.onNodeWithText("Pencatatan aktif · 5 aplikasi dipantau").assertIsDisplayed()
     }
+
+    @Test
+    fun `shows fallback actions when rebind failed on restricted oem`() {
+        var openedAutostart = false
+        composeTestRule.setContent {
+            PingBoxTheme {
+                StatusIndicatorBanner(
+                    health = ListenerHealth(
+                        isNotificationAccessEnabled = true,
+                        isServiceConnected = false,
+                        rebindFailed = true,
+                        supportsAutostartSettings = true
+                    ),
+                    onOpenListenerSettings = {},
+                    onRequestRebind = {},
+                    onRequestBatteryExemption = {},
+                    onOpenAutostartSettings = { openedAutostart = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Sistem menahan koneksi layanan").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mulai otomatis").performClick()
+        assertTrue(openedAutostart)
+    }
 }
