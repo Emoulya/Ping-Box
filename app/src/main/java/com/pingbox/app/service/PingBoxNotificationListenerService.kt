@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import androidx.core.os.BundleCompat
 import com.pingbox.app.core.dispatchers.DispatcherProvider
 import com.pingbox.app.domain.processor.NotificationCaptureEngine
@@ -62,6 +63,8 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
                             removedAtMillis = event.removedAt
                         )
                     }
+                }.onFailure { error ->
+                    Log.e(TAG, "Gagal memproses event notifikasi: ${error.javaClass.simpleName}")
                 }
             }
         }
@@ -69,18 +72,26 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        Log.i(TAG, "NotificationListenerService terhubung")
         healthMonitor.setServiceConnected(true)
+        syncExistingActiveNotifications()
     }
 
     override fun onListenerDisconnected() {
+        Log.w(TAG, "NotificationListenerService terputus")
         healthMonitor.setServiceConnected(false)
         super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val statusBarNotification = sbn ?: return
-        val snapshot = buildSnapshot(statusBarNotification)
-        eventQueue.trySend(ListenerEvent.Posted(snapshot))
+        runCatching {
+            buildSnapshot(statusBarNotification)
+        }.onSuccess { snapshot ->
+            eventQueue.trySend(ListenerEvent.Posted(snapshot))
+        }.onFailure { error ->
+            Log.e(TAG, "Gagal membaca snapshot notifikasi: ${error.javaClass.simpleName}")
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
@@ -101,9 +112,22 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
         super.onDestroy()
     }
 
+    private fun syncExistingActiveNotifications() {
+        serviceScope?.launch {
+            runCatching {
+                activeNotifications?.forEach { statusBarNotification ->
+                    val snapshot = buildSnapshot(statusBarNotification)
+                    eventQueue.trySend(ListenerEvent.Posted(snapshot))
+                }
+            }.onFailure { error ->
+                Log.w(TAG, "Sinkronisasi notifikasi aktif dilewati: ${error.javaClass.simpleName}")
+            }
+        }
+    }
+
     private fun buildSnapshot(sbn: StatusBarNotification): RawNotificationSnapshot {
         val notification = sbn.notification
-        val extras = notification.extras
+        val extras = notification.extras ?: Bundle.EMPTY
         val packageName = sbn.packageName
 
         val (appName, isSystemApp) = resolveAppInfo(packageName)
@@ -218,5 +242,9 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
         } catch (_: Exception) {
             targetPackage to false
         }
+    }
+
+    private companion object {
+        const val TAG = "PingBoxListener"
     }
 }

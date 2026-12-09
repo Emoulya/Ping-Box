@@ -124,6 +124,9 @@ fun ArchiveScreen(
                 onRequestRebind = viewModel.healthMonitor::requestRebind,
                 onRequestBatteryExemption = {
                     context.startActivity(viewModel.healthMonitor.createBatteryOptimizationIntent())
+                },
+                onOpenAutostartSettings = {
+                    context.startActivity(viewModel.healthMonitor.createAutostartSettingsIntent())
                 }
             )
         }

@@ -1,10 +1,13 @@
 package com.pingbox.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,13 +37,15 @@ import com.pingbox.app.ui.theme.PingBoxSpacing
 /**
  * Indikator status layanan pencatatan di halaman utama sesuai kebutuhan keandalan PingBox.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatusIndicatorBanner(
     health: ListenerHealth,
     onOpenListenerSettings: () -> Unit,
     onRequestRebind: () -> Unit,
     onRequestBatteryExemption: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenAutostartSettings: (() -> Unit)? = null
 ) {
     when {
         !health.isNotificationAccessEnabled -> {
@@ -54,14 +60,136 @@ fun StatusIndicatorBanner(
         }
 
         !health.isServiceConnected -> {
-            AlertBannerCard(
-                modifier = modifier,
-                title = "Koneksi layanan tertunda",
-                description = "Izin aktif namun pendengar belum terhubung ulang oleh sistem",
-                actionLabel = "Hubungkan",
-                isError = false,
-                onAction = onRequestRebind
-            )
+            val shape = RoundedCornerShape(PingBoxSpacing.CardRadius)
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(PingBoxColors.AmberTint)
+                    .border(1.dp, PingBoxColors.AmberBorder, shape)
+                    .padding(PingBoxSpacing.CompactCardPadding),
+                verticalArrangement = Arrangement.spacedBy(PingBoxSpacing.sm)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.sm),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = PingBoxIcons.ShieldAlert,
+                        contentDescription = null,
+                        tint = PingBoxColors.AmberAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(PingBoxSpacing.xxs)
+                    ) {
+                        Text(
+                            text = if (health.rebindFailed) {
+                                "Sistem menahan koneksi layanan"
+                            } else {
+                                "Koneksi layanan tertunda"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PingBoxColors.TextPrimary
+                        )
+                        Text(
+                            text = if (health.rebindFailed) {
+                                if (health.supportsAutostartSettings) {
+                                    "Nyalakan Mulai Otomatis untuk PingBox atau matikan lalu aktifkan ulang sakelar Akses Notifikasi"
+                                } else {
+                                    "Buka Akses Notifikasi lalu matikan dan aktifkan ulang sakelar PingBox"
+                                }
+                            } else {
+                                "Izin aktif namun pendengar belum terhubung ulang oleh sistem"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PingBoxColors.TextSecondary
+                        )
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs)
+                ) {
+                    if (!health.rebindFailed) {
+                        OutlinedButton(
+                            onClick = onRequestRebind,
+                            enabled = !health.isReconnecting,
+                            shape = RoundedCornerShape(PingBoxSpacing.ControlRadius),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = PingBoxColors.AmberAccent
+                            ),
+                            border = BorderStroke(1.dp, PingBoxColors.AmberBorder),
+                            contentPadding = PaddingValues(
+                                horizontal = PingBoxSpacing.sm,
+                                vertical = PingBoxSpacing.xs
+                            ),
+                            modifier = Modifier.heightIn(min = 36.dp)
+                        ) {
+                            Text(
+                                text = if (health.isReconnecting) "Menghubungkan..." else "Hubungkan",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    } else {
+                        if (health.supportsAutostartSettings && onOpenAutostartSettings != null) {
+                            Button(
+                                onClick = onOpenAutostartSettings,
+                                shape = RoundedCornerShape(PingBoxSpacing.ControlRadius),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PingBoxColors.AmberAccent,
+                                    contentColor = PingBoxColors.AmberOnAccent
+                                ),
+                                contentPadding = PaddingValues(
+                                    horizontal = PingBoxSpacing.sm,
+                                    vertical = PingBoxSpacing.xs
+                                ),
+                                modifier = Modifier.heightIn(min = 36.dp)
+                            ) {
+                                Text(
+                                    text = "Mulai otomatis",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = onOpenListenerSettings,
+                            shape = RoundedCornerShape(PingBoxSpacing.ControlRadius),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = PingBoxColors.AmberAccent
+                            ),
+                            border = BorderStroke(1.dp, PingBoxColors.AmberBorder),
+                            contentPadding = PaddingValues(
+                                horizontal = PingBoxSpacing.sm,
+                                vertical = PingBoxSpacing.xs
+                            ),
+                            modifier = Modifier.heightIn(min = 36.dp)
+                        ) {
+                            Text(
+                                text = "Buka akses",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+
+                        TextButton(
+                            onClick = onRequestRebind,
+                            enabled = !health.isReconnecting,
+                            modifier = Modifier.heightIn(min = 36.dp)
+                        ) {
+                            Text(
+                                text = if (health.isReconnecting) "Menghubungkan..." else "Coba lagi",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PingBoxColors.TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         !health.isIgnoringBatteryOptimizations -> {
@@ -177,7 +305,7 @@ private fun AlertBannerCard(
                     containerColor = Color.Transparent,
                     contentColor = PingBoxColors.AmberAccent
                 ),
-                border = androidx.compose.foundation.BorderStroke(1.dp, PingBoxColors.AmberBorder),
+                border = BorderStroke(1.dp, PingBoxColors.AmberBorder),
                 contentPadding = PaddingValues(horizontal = PingBoxSpacing.sm, vertical = PingBoxSpacing.xs),
                 modifier = Modifier.heightIn(min = 36.dp)
             ) {
