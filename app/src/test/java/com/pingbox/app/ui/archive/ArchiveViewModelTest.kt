@@ -12,7 +12,9 @@ import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.NotificationRecord
 import com.pingbox.app.domain.model.NotificationStyleType
 import com.pingbox.app.domain.model.SourceApp
+import com.pingbox.app.domain.model.UserSettings
 import com.pingbox.app.domain.repository.NotificationRepository
+import com.pingbox.app.domain.repository.SettingsRepository
 import com.pingbox.app.domain.repository.SourceAppRepository
 import com.pingbox.app.service.ListenerHealthMonitor
 import com.pingbox.app.service.PingBoxNotificationListenerService
@@ -170,6 +172,18 @@ class ArchiveViewModelTest {
         override suspend fun ensureDiscoveredSource(packageName: String, appName: String, isSystemApp: Boolean) {}
     }
 
+    private class FakeSettingsRepository : SettingsRepository {
+        override val userSettings: Flow<UserSettings> = flowOf(UserSettings())
+        override val archiveResetNotice: Flow<Boolean> = flowOf(false)
+        override suspend fun setAppLockEnabled(enabled: Boolean) {}
+        override suspend fun setLockTimeoutSeconds(seconds: Int) {}
+        override suspend fun setScreenshotBlocked(blocked: Boolean) {}
+        override suspend fun setRetentionDays(days: Int) {}
+        override suspend fun setShowSystemApps(show: Boolean) {}
+        override suspend fun setOnboardingCompleted(completed: Boolean) {}
+        override suspend fun clearArchiveResetNotice() {}
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -185,7 +199,7 @@ class ArchiveViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repo = FakeNotificationRepository()
         val monitor = ListenerHealthMonitor(context, FakeSourceAppRepository(), dispatchers)
-        val vm = ArchiveViewModel(repo, monitor)
+        val vm = ArchiveViewModel(repo, FakeSettingsRepository(), monitor)
 
         val collector = backgroundScope.launch { vm.uiState.collect {} }
 
@@ -237,7 +251,7 @@ class ArchiveViewModelTest {
         }
 
         val monitor = ListenerHealthMonitor(context, FakeSourceAppRepository(), dispatchers)
-        val vm = ArchiveViewModel(slowRepo, monitor)
+        val vm = ArchiveViewModel(slowRepo, FakeSettingsRepository(), monitor)
 
         val initialHealth = vm.uiState.value.health
         assertTrue(initialHealth.isNotificationAccessEnabled)

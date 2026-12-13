@@ -12,9 +12,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.pingbox.app.domain.model.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,9 +32,16 @@ private val Context.pingBoxDataStore: DataStore<Preferences> by preferencesDataS
 class SettingsPreferencesDataStore @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
+    private val lastKnownPrefs = MutableStateFlow<Preferences?>(null)
+
     private val safeData: Flow<Preferences> = context.pingBoxDataStore.data
+        .onEach { prefs -> lastKnownPrefs.value = prefs }
         .catch { error ->
-            if (error is IOException) emit(emptyPreferences()) else throw error
+            if (error is IOException) {
+                emit(lastKnownPrefs.value ?: emptyPreferences())
+            } else {
+                throw error
+            }
         }
 
     val userSettings: Flow<UserSettings> = safeData.map { prefs ->
@@ -45,6 +54,10 @@ class SettingsPreferencesDataStore @Inject constructor(
             showSystemApps = prefs[KEY_SHOW_SYSTEM_APPS] ?: false,
             onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false
         )
+    }
+
+    val archiveResetNotice: Flow<Boolean> = safeData.map { prefs ->
+        prefs[KEY_ARCHIVE_RESET_NOTICE] ?: false
     }
 
     suspend fun setAppLockEnabled(enabled: Boolean) {
@@ -71,8 +84,13 @@ class SettingsPreferencesDataStore @Inject constructor(
         context.pingBoxDataStore.edit { it[KEY_ONBOARDING_COMPLETED] = completed }
     }
 
+    suspend fun setArchiveResetNotice(pending: Boolean) {
+        context.pingBoxDataStore.edit { it[KEY_ARCHIVE_RESET_NOTICE] = pending }
+    }
+
     suspend fun getEncryptedDbKeyPair(): Pair<String, String>? {
-        val prefs = safeData.first()
+        // Baca langsung tanpa fallback emptyPreferences agar IOException gagal dengan aman
+        val prefs = context.pingBoxDataStore.data.first()
         val iv = prefs[KEY_ENCRYPTED_DB_IV]
         val cipher = prefs[KEY_ENCRYPTED_DB_CIPHER]
         return if (!iv.isNullOrBlank() && !cipher.isNullOrBlank()) {
@@ -89,6 +107,24 @@ class SettingsPreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun clearEncryptedDbKeyPair() {
+        context.pingBoxDataStore.edit { prefs ->
+            prefs.remove(KEY_ENCRYPTED_DB_IV)
+            prefs.remove(KEY_ENCRYPTED_DB_CIPHER)
+        }
+    }
+
+    suspend fun isDatabaseKeyVerified(): Boolean {
+        val prefs = context.pingBoxDataStore.data.first()
+        return prefs[KEY_DB_KEY_VERIFIED] ?: false
+    }
+
+    suspend fun markDatabaseKeyVerified() {
+        context.pingBoxDataStore.edit { prefs ->
+            prefs[KEY_DB_KEY_VERIFIED] = true
+        }
+    }
+
     private companion object {
         val KEY_APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val KEY_LOCK_TIMEOUT_SECONDS = intPreferencesKey("lock_timeout_seconds")
@@ -96,6 +132,8 @@ class SettingsPreferencesDataStore @Inject constructor(
         val KEY_RETENTION_DAYS = intPreferencesKey("retention_days")
         val KEY_SHOW_SYSTEM_APPS = booleanPreferencesKey("show_system_apps")
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val KEY_ARCHIVE_RESET_NOTICE = booleanPreferencesKey("archive_reset_notice")
+        val KEY_DB_KEY_VERIFIED = booleanPreferencesKey("db_key_verified_v2")
         val KEY_ENCRYPTED_DB_IV = stringPreferencesKey("encrypted_db_iv")
         val KEY_ENCRYPTED_DB_CIPHER = stringPreferencesKey("encrypted_db_cipher")
     }

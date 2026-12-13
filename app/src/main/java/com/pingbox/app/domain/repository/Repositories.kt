@@ -33,10 +33,12 @@ interface SourceAppRepository {
 
 interface SettingsRepository {
     val userSettings: Flow<UserSettings>
+    val archiveResetNotice: Flow<Boolean>
     suspend fun setAppLockEnabled(enabled: Boolean)
     suspend fun setLockTimeoutSeconds(seconds: Int)
     suspend fun setScreenshotBlocked(blocked: Boolean)
     suspend fun setRetentionDays(days: Int)
     suspend fun setShowSystemApps(show: Boolean)
     suspend fun setOnboardingCompleted(completed: Boolean)
+    suspend fun clearArchiveResetNotice()
 }
