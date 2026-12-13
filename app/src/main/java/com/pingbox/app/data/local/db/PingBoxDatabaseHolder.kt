@@ -24,11 +24,24 @@ interface PingBoxDatabaseProvider {
  * Membuka PingBoxDatabase terenkripsi SQLCipher pada Dispatchers.IO tanpa memblokir UI.
  */
 @Singleton
-class EncryptedPingBoxDatabaseProvider @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class EncryptedPingBoxDatabaseProvider(
+    private val context: Context,
     private val keyManager: DatabaseKeyManager,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val databaseName: String
 ) : PingBoxDatabaseProvider {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        keyManager: DatabaseKeyManager,
+        dispatcherProvider: DispatcherProvider
+    ) : this(
+        context = context,
+        keyManager = keyManager,
+        dispatcherProvider = dispatcherProvider,
+        databaseName = AndroidArchiveDatabaseStorage.DATABASE_NAME
+    )
 
     private val mutex = Mutex()
 
@@ -46,7 +59,7 @@ class EncryptedPingBoxDatabaseProvider @Inject constructor(
                 val db = Room.databaseBuilder(
                     context.applicationContext,
                     PingBoxDatabase::class.java,
-                    AndroidArchiveDatabaseStorage.DATABASE_NAME
+                    databaseName
                 )
                     .openHelperFactory(factory)
                     .build()

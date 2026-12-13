@@ -38,7 +38,8 @@ class PingBoxEncryptedDatabaseTest {
     fun setUp() {
         System.loadLibrary("sqlcipher")
         val context = ApplicationProvider.getApplicationContext<Context>()
-        dbFile = File(context.cacheDir, "test_encrypted_pingbox.db").apply { delete() }
+        dbFile = File(context.cacheDir, "test_encrypted_pingbox.db")
+        deleteDbFiles(dbFile)
 
         val passphrase = ByteArray(32) { (it + 1).toByte() }
         db = Room.databaseBuilder(context, PingBoxDatabase::class.java, dbFile.absolutePath)
@@ -49,7 +50,14 @@ class PingBoxEncryptedDatabaseTest {
     @After
     fun tearDown() {
         db.close()
-        dbFile.delete()
+        deleteDbFiles(dbFile)
+    }
+
+    private fun deleteDbFiles(base: File) {
+        SQLiteDatabase.deleteDatabase(base)
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+            File(base.absolutePath + suffix).delete()
+        }
     }
 
     @Test
@@ -92,7 +100,7 @@ class PingBoxEncryptedDatabaseTest {
     @Test
     fun encryptedProviderDoesNotZeroKeyBeforeFirstOpenAndRejectsZeroKey() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val dbName = AndroidArchiveDatabaseStorage.DATABASE_NAME
+        val dbName = "test_provider_pingbox.db"
         context.deleteDatabase(dbName)
 
         val keyStore = object : EncryptedKeyStore {
@@ -124,7 +132,8 @@ class PingBoxEncryptedDatabaseTest {
         val provider = EncryptedPingBoxDatabaseProvider(
             context = context,
             keyManager = DatabaseKeyManager(cipher, keyStore, storage),
-            dispatcherProvider = dispatchers
+            dispatcherProvider = dispatchers,
+            databaseName = dbName
         )
 
         val opened = provider.get()
