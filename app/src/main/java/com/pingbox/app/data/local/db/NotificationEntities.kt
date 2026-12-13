@@ -102,6 +102,11 @@ data class NotificationRecordWithMessages(
     val messages: List<NotificationMessageEntity>
 )
 
+data class NotificationRecordSummaryTuple(
+    @Embedded val record: NotificationRecordEntity,
+    val messageCount: Int
+)
+
 data class DailySummaryTuple(
     val epochDay: Long,
     val totalCount: Int,

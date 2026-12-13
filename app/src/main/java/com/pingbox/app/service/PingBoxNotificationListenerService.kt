@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
@@ -40,6 +41,7 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
 
     private var serviceScope: CoroutineScope? = null
     private val eventQueue = Channel<ListenerEvent>(capacity = Channel.UNLIMITED)
+    private val appInfoCache = ConcurrentHashMap<String, Pair<String, Boolean>>()
 
     private sealed interface ListenerEvent {
         data class Posted(val snapshot: RawNotificationSnapshot) : ListenerEvent
@@ -228,6 +230,7 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
     }
 
     private fun resolveAppInfo(targetPackage: String): Pair<String, Boolean> {
+        appInfoCache[targetPackage]?.let { return it }
         val pm = applicationContext.packageManager
         return try {
             val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -238,7 +241,12 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
             }
             val label = pm.getApplicationLabel(appInfo).toString().trim().ifEmpty { targetPackage }
             val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            label to isSystem
+            (label to isSystem).also { resolved ->
+                if (appInfoCache.size >= APP_INFO_CACHE_MAX_SIZE) {
+                    appInfoCache.clear()
+                }
+                appInfoCache[targetPackage] = resolved
+            }
         } catch (_: Exception) {
             targetPackage to false
         }
@@ -246,5 +254,6 @@ class PingBoxNotificationListenerService : NotificationListenerService() {
 
     private companion object {
         const val TAG = "PingBoxListener"
+        const val APP_INFO_CACHE_MAX_SIZE = 512
     }
 }

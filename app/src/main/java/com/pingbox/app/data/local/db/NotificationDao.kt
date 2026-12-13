@@ -15,24 +15,13 @@ interface NotificationDao {
     @RawQuery(observedEntities = [NotificationRecordEntity::class])
     fun observeDailySummaries(query: SupportSQLiteQuery): Flow<List<DailySummaryTuple>>
 
-    @Transaction
-    @RawQuery(observedEntities = [NotificationRecordEntity::class, NotificationMessageEntity::class])
-    fun observeRecordsWithMessages(query: SupportSQLiteQuery): Flow<List<NotificationRecordWithMessages>>
+    @RawQuery(observedEntities = [NotificationRecordEntity::class])
+    fun observeRecordSummaries(query: SupportSQLiteQuery): Flow<List<NotificationRecordSummaryTuple>>
 
     @Transaction
     @Query("SELECT * FROM notification_records WHERE id = :recordId LIMIT 1")
     fun observeRecordDetail(recordId: Long): Flow<NotificationRecordWithMessages?>
 
-    @Query(
-        """
-        SELECT DISTINCT appPackage, appName
-        FROM notification_records
-        ORDER BY appName COLLATE NOCASE ASC
-        """
-    )
-    fun observeRecordedApps(): Flow<List<RecordedAppTuple>>
-
-    @Transaction
     @Query(
         """
         SELECT * FROM notification_records
@@ -43,11 +32,25 @@ interface NotificationDao {
         LIMIT 1
         """
     )
-    suspend fun findActiveConversationRecord(
+    suspend fun findActiveConversationEntity(
         conversationKey: String,
         epochDay: Long,
         activeWindowStartMillis: Long
-    ): NotificationRecordWithMessages?
+    ): NotificationRecordEntity?
+
+    @Query(
+        """
+        SELECT messageHash FROM notification_messages
+        WHERE recordId = :recordId AND messageHash IN (:hashes)
+        """
+    )
+    suspend fun getExistingMessageHashes(recordId: Long, hashes: List<String>): List<String>
+
+    @Query("SELECT MAX(sentAt) FROM notification_messages WHERE recordId = :recordId")
+    suspend fun getLatestMessageSentAt(recordId: Long): Long?
+
+    @Query("SELECT * FROM notification_messages WHERE recordId = :recordId ORDER BY sentAt ASC")
+    suspend fun getMessagesForRecord(recordId: Long): List<NotificationMessageEntity>
 
     @Query(
         """
@@ -75,8 +78,36 @@ interface NotificationDao {
         """
         UPDATE notification_records
         SET title = :title,
+            body = CASE WHEN body = '' THEN :appendedLines ELSE body || char(10) || :appendedLines END,
+            fullSearchText = CASE
+                WHEN COALESCE(:subText, '') = '' THEN (CASE WHEN body = '' THEN :appendedLines ELSE body || char(10) || :appendedLines END)
+                ELSE (CASE WHEN body = '' THEN :appendedLines ELSE body || char(10) || :appendedLines END) || char(10) || :subText
+            END,
+            subText = :subText,
+            contentFingerprint = :fingerprint,
+            receivedAt = :receivedAt,
+            updatedAt = :updatedAt,
+            dismissedAt = NULL
+        WHERE id = :recordId
+        """
+    )
+    suspend fun appendConversationRecord(
+        recordId: Long,
+        title: String,
+        appendedLines: String,
+        subText: String?,
+        fingerprint: String,
+        receivedAt: Long,
+        updatedAt: Long
+    )
+
+    @Query(
+        """
+        UPDATE notification_records
+        SET title = :title,
             body = :body,
             fullSearchText = :fullSearchText,
+            subText = :subText,
             contentFingerprint = :fingerprint,
             receivedAt = :receivedAt,
             updatedAt = :updatedAt,
@@ -89,6 +120,7 @@ interface NotificationDao {
         title: String,
         body: String,
         fullSearchText: String,
+        subText: String?,
         fingerprint: String,
         receivedAt: Long,
         updatedAt: Long

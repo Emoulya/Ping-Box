@@ -122,10 +122,15 @@ class NotificationCaptureEngineTest {
 
         assertEquals(1, searchFirst.size)
         assertEquals(1, searchSecond.size)
-        assertEquals(2, searchSecond.first().messages.size)
+        assertEquals(2, searchSecond.first().messageCount)
+        assertTrue(searchSecond.first().messages.isEmpty())
         assertNotNull(searchSecond.first().dismissedAt)
         assertTrue(searchSecond.first().body.contains("invoice"))
         assertTrue(searchSecond.first().body.contains("lampiran"))
+
+        val detail = repository.observeRecordDetail(searchSecond.first().id).first()
+        assertNotNull(detail)
+        assertEquals(2, detail!!.messages.size)
     }
 
     @Test
@@ -166,7 +171,7 @@ class NotificationCaptureEngineTest {
         )
 
         val allBefore = db.notificationDao()
-            .observeRecordsWithMessages(FtsQuerySanitizer.buildRecordsQuery(ArchiveFilter()))
+            .observeRecordSummaries(FtsQuerySanitizer.buildRecordsQuery(ArchiveFilter()))
             .first()
         val importantRecord = allBefore.first { it.record.title == "Bukti Transfer" }
         repository.togglePin(importantRecord.record.id)
@@ -213,6 +218,63 @@ class NotificationCaptureEngineTest {
         val page = repository.observeSearchResults(ArchiveFilter(pinnedOnly = true)).first()
         assertEquals(150, page.records.size)
         assertTrue(page.hasMore)
+    }
+
+    @Test
+    fun `incremental chat append preserves subText cleanly and handles out-of-order messages`() = runTest {
+        allowApp("com.whatsapp", "WhatsApp")
+        val baseTime = 1700000000000L
+
+        engine.processPosted(
+            sampleSnapshot(
+                appPackage = "com.whatsapp",
+                appName = "WhatsApp",
+                notificationKey = "0|com.whatsapp|1|chat_group|1",
+                title = "Tim",
+                postTime = baseTime + 2_000L,
+                messages = listOf(
+                    RawChatMessage("Andi", "Pesan kedua", baseTime + 2_000L, false)
+                )
+            ).copy(subText = "2 pesan"),
+            "com.pingbox.app",
+            baseTime + 2_000L,
+            ZoneOffset.UTC
+        )
+        engine.processPosted(
+            sampleSnapshot(
+                appPackage = "com.whatsapp",
+                appName = "WhatsApp",
+                notificationKey = "0|com.whatsapp|1|chat_group|1",
+                title = "Tim",
+                postTime = baseTime + 5_000L,
+                messages = listOf(
+                    RawChatMessage("Budi", "Pesan ketiga", baseTime + 5_000L, false)
+                )
+            ).copy(subText = "3 pesan"),
+            "com.pingbox.app",
+            baseTime + 5_000L,
+            ZoneOffset.UTC
+        )
+        engine.processPosted(
+            sampleSnapshot(
+                appPackage = "com.whatsapp",
+                appName = "WhatsApp",
+                notificationKey = "0|com.whatsapp|1|chat_group|1",
+                title = "Tim",
+                postTime = baseTime + 6_000L,
+                messages = listOf(
+                    RawChatMessage("Andi", "Pesan pertama telat", baseTime, false)
+                )
+            ).copy(subText = "3 pesan"),
+            "com.pingbox.app",
+            baseTime + 6_000L,
+            ZoneOffset.UTC
+        )
+
+        val record = repository.observeSearchResults(ArchiveFilter(query = "kedua")).first().records.single()
+        assertEquals(3, record.messageCount)
+        assertEquals("Andi: Pesan pertama telat\nAndi: Pesan kedua\nBudi: Pesan ketiga", record.body)
+        assertEquals(listOf("com.whatsapp" to "WhatsApp"), repository.observeRecordedApps().first())
     }
 
     private suspend fun allowApp(packageName: String, appName: String) {

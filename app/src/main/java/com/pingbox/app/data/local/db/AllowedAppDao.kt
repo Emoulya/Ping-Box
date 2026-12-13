@@ -89,6 +89,19 @@ interface AllowedAppDao {
 
     @Query(
         """
+        SELECT packageName AS appPackage, appName
+        FROM allowed_apps
+        WHERE captureCount > 0
+        ORDER BY appName COLLATE NOCASE ASC
+        """
+    )
+    fun observeCapturedApps(): Flow<List<RecordedAppTuple>>
+
+    @Query("UPDATE allowed_apps SET captureCount = 0, lastCapturedAt = NULL")
+    suspend fun resetAllCaptureStats()
+
+    @Query(
+        """
         UPDATE allowed_apps
         SET captureCount = captureCount + 1,
             lastCapturedAt = :capturedAt,

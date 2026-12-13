@@ -77,22 +77,30 @@ class NotificationCaptureEngine @Inject constructor(
 
         return db.withTransaction {
             if (extracted.styleType == NotificationStyleType.MESSAGING && extracted.conversationKey != null) {
-                val activeConversation = notificationDao.findActiveConversationRecord(
+                val activeRecord = notificationDao.findActiveConversationEntity(
                     conversationKey = extracted.conversationKey,
                     epochDay = epochDay,
                     activeWindowStartMillis = receivedAt - CONVERSATION_MERGE_WINDOW_MS
                 )
 
-                if (activeConversation != null) {
-                    val existingHashes = activeConversation.messages.map { it.messageHash }.toHashSet()
-                    val newMessages = extracted.messages.filter { it.messageHash !in existingHashes }
+                if (activeRecord != null) {
+                    val existingHashes = extracted.messages
+                        .map { it.messageHash }
+                        .chunked(HASH_QUERY_CHUNK_SIZE)
+                        .flatMapTo(hashSetOf()) { chunk ->
+                            notificationDao.getExistingMessageHashes(activeRecord.id, chunk)
+                        }
+                    val newMessages = extracted.messages
+                        .filter { it.messageHash !in existingHashes }
+                        .sortedBy { it.sentAt }
                     if (newMessages.isEmpty()) {
                         return@withTransaction CaptureOutcome.IGNORED_DUPLICATE
                     }
 
+                    val latestExistingSentAt = notificationDao.getLatestMessageSentAt(activeRecord.id)
                     val entitiesToInsert = newMessages.map { msg ->
                         NotificationMessageEntity(
-                            recordId = activeConversation.record.id,
+                            recordId = activeRecord.id,
                             senderName = msg.senderName,
                             messageText = msg.messageText,
                             sentAt = msg.sentAt,
@@ -102,8 +110,29 @@ class NotificationCaptureEngine @Inject constructor(
                     }
                     notificationDao.insertMessages(entitiesToInsert)
 
-                    val combinedMessages = (
-                        activeConversation.messages.map {
+                    val latestTime = maxOf(activeRecord.receivedAt, receivedAt)
+                    if (latestExistingSentAt == null || newMessages.first().sentAt >= latestExistingSentAt) {
+                        val appendedLines = NotificationContentExtractor.formatMessagesAsText(
+                            messages = newMessages,
+                            conversationTitle = extracted.title
+                        )
+                        val incrementalFingerprint = HashUtils.sha256(
+                            raw.appPackage,
+                            extracted.title,
+                            appendedLines,
+                            latestTime.toString()
+                        )
+                        notificationDao.appendConversationRecord(
+                            recordId = activeRecord.id,
+                            title = extracted.title,
+                            appendedLines = appendedLines,
+                            subText = extracted.subText,
+                            fingerprint = incrementalFingerprint,
+                            receivedAt = latestTime,
+                            updatedAt = nowMillis
+                        )
+                    } else {
+                        val combinedMessages = notificationDao.getMessagesForRecord(activeRecord.id).map {
                             ExtractedMessage(
                                 senderName = it.senderName,
                                 messageText = it.messageText,
@@ -111,32 +140,30 @@ class NotificationCaptureEngine @Inject constructor(
                                 isSelf = it.isSelf,
                                 messageHash = it.messageHash
                             )
-                        } + newMessages
-                    ).sortedBy { it.sentAt }
-
-                    val mergedBody = NotificationContentExtractor.formatMessagesAsText(
-                        messages = combinedMessages,
-                        conversationTitle = extracted.title
-                    )
-                    val mergedSearchText = buildString {
-                        append(mergedBody)
-                        extracted.subText?.let { sub ->
-                            if (isNotEmpty()) append('\n')
-                            append(sub)
                         }
+                        val mergedBody = NotificationContentExtractor.formatMessagesAsText(
+                            messages = combinedMessages,
+                            conversationTitle = extracted.title
+                        )
+                        val mergedSearchText = buildString {
+                            append(mergedBody)
+                            extracted.subText?.let { sub ->
+                                if (isNotEmpty()) append('\n')
+                                append(sub)
+                            }
+                        }
+                        val mergedFingerprint = HashUtils.sha256(raw.appPackage, extracted.title, mergedBody)
+                        notificationDao.updateConversationRecord(
+                            recordId = activeRecord.id,
+                            title = extracted.title,
+                            body = mergedBody,
+                            fullSearchText = mergedSearchText,
+                            subText = extracted.subText,
+                            fingerprint = mergedFingerprint,
+                            receivedAt = latestTime,
+                            updatedAt = nowMillis
+                        )
                     }
-                    val mergedFingerprint = HashUtils.sha256(raw.appPackage, extracted.title, mergedBody)
-                    val latestTime = maxOf(activeConversation.record.receivedAt, receivedAt)
-
-                    notificationDao.updateConversationRecord(
-                        recordId = activeConversation.record.id,
-                        title = extracted.title,
-                        body = mergedBody,
-                        fullSearchText = mergedSearchText,
-                        fingerprint = mergedFingerprint,
-                        receivedAt = latestTime,
-                        updatedAt = nowMillis
-                    )
                     allowedDao.incrementCaptureStats(raw.appPackage, latestTime)
                     return@withTransaction CaptureOutcome.APPENDED_TO_CONVERSATION
                 }
@@ -204,5 +231,6 @@ class NotificationCaptureEngine @Inject constructor(
     companion object {
         private val DEDUP_WINDOW_MS = TimeUnit.SECONDS.toMillis(15)
         private val CONVERSATION_MERGE_WINDOW_MS = TimeUnit.HOURS.toMillis(6)
+        private const val HASH_QUERY_CHUNK_SIZE = 500
     }
 }

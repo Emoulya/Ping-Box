@@ -79,7 +79,7 @@ class PingBoxEncryptedDatabaseTest {
         )
 
         val ftsMatches = db.notificationDao()
-            .observeRecordsWithMessages(
+            .observeRecordSummaries(
                 FtsQuerySanitizer.buildRecordsQuery(ArchiveFilter(query = "994411"))
             )
             .first()
