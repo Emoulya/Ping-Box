@@ -1,5 +1,6 @@
 package com.pingbox.app.domain.processor
 
+import androidx.room.withTransaction
 import com.pingbox.app.core.util.DateFormatter
 import com.pingbox.app.core.util.HashUtils
 import com.pingbox.app.data.local.db.AllowedAppEntity
@@ -74,123 +75,125 @@ class NotificationCaptureEngine @Inject constructor(
 
         iconCache.cacheIconIfNeeded(raw.appPackage)
 
-        if (extracted.styleType == NotificationStyleType.MESSAGING && extracted.conversationKey != null) {
-            val activeConversation = notificationDao.findActiveConversationRecord(
-                conversationKey = extracted.conversationKey,
-                epochDay = epochDay,
-                activeWindowStartMillis = receivedAt - CONVERSATION_MERGE_WINDOW_MS
-            )
-
-            if (activeConversation != null) {
-                val existingHashes = activeConversation.messages.map { it.messageHash }.toHashSet()
-                val newMessages = extracted.messages.filter { it.messageHash !in existingHashes }
-                if (newMessages.isEmpty()) {
-                    return CaptureOutcome.IGNORED_DUPLICATE
-                }
-
-                val entitiesToInsert = newMessages.map { msg ->
-                    NotificationMessageEntity(
-                        recordId = activeConversation.record.id,
-                        senderName = msg.senderName,
-                        messageText = msg.messageText,
-                        sentAt = msg.sentAt,
-                        isSelf = msg.isSelf,
-                        messageHash = msg.messageHash
-                    )
-                }
-                notificationDao.insertMessages(entitiesToInsert)
-
-                val combinedMessages = (
-                    activeConversation.messages.map {
-                        ExtractedMessage(
-                            senderName = it.senderName,
-                            messageText = it.messageText,
-                            sentAt = it.sentAt,
-                            isSelf = it.isSelf,
-                            messageHash = it.messageHash
-                        )
-                    } + newMessages
-                ).sortedBy { it.sentAt }
-
-                val mergedBody = NotificationContentExtractor.formatMessagesAsText(
-                    messages = combinedMessages,
-                    conversationTitle = extracted.title
+        return db.withTransaction {
+            if (extracted.styleType == NotificationStyleType.MESSAGING && extracted.conversationKey != null) {
+                val activeConversation = notificationDao.findActiveConversationRecord(
+                    conversationKey = extracted.conversationKey,
+                    epochDay = epochDay,
+                    activeWindowStartMillis = receivedAt - CONVERSATION_MERGE_WINDOW_MS
                 )
-                val mergedSearchText = buildString {
-                    append(mergedBody)
-                    extracted.subText?.let { sub ->
-                        if (isNotEmpty()) append('\n')
-                        append(sub)
+
+                if (activeConversation != null) {
+                    val existingHashes = activeConversation.messages.map { it.messageHash }.toHashSet()
+                    val newMessages = extracted.messages.filter { it.messageHash !in existingHashes }
+                    if (newMessages.isEmpty()) {
+                        return@withTransaction CaptureOutcome.IGNORED_DUPLICATE
                     }
-                }
-                val mergedFingerprint = HashUtils.sha256(raw.appPackage, extracted.title, mergedBody)
-                val latestTime = maxOf(activeConversation.record.receivedAt, receivedAt)
 
-                notificationDao.updateConversationRecord(
-                    recordId = activeConversation.record.id,
-                    title = extracted.title,
-                    body = mergedBody,
-                    fullSearchText = mergedSearchText,
-                    fingerprint = mergedFingerprint,
-                    receivedAt = latestTime,
-                    updatedAt = nowMillis
-                )
-                allowedDao.incrementCaptureStats(raw.appPackage, latestTime)
-                return CaptureOutcome.APPENDED_TO_CONVERSATION
-            }
-        }
+                    val entitiesToInsert = newMessages.map { msg ->
+                        NotificationMessageEntity(
+                            recordId = activeConversation.record.id,
+                            senderName = msg.senderName,
+                            messageText = msg.messageText,
+                            sentAt = msg.sentAt,
+                            isSelf = msg.isSelf,
+                            messageHash = msg.messageHash
+                        )
+                    }
+                    notificationDao.insertMessages(entitiesToInsert)
 
-        val duplicate = notificationDao.findRecentDuplicate(
-            appPackage = raw.appPackage,
-            fingerprint = extracted.contentFingerprint,
-            minTimestamp = receivedAt - DEDUP_WINDOW_MS
-        )
-        if (duplicate != null) {
-            return CaptureOutcome.IGNORED_DUPLICATE
-        }
+                    val combinedMessages = (
+                        activeConversation.messages.map {
+                            ExtractedMessage(
+                                senderName = it.senderName,
+                                messageText = it.messageText,
+                                sentAt = it.sentAt,
+                                isSelf = it.isSelf,
+                                messageHash = it.messageHash
+                            )
+                        } + newMessages
+                    ).sortedBy { it.sentAt }
 
-        val recordId = notificationDao.insertRecord(
-            NotificationRecordEntity(
-                appPackage = raw.appPackage,
-                appName = raw.appName.ifBlank { raw.appPackage },
-                notificationKey = raw.notificationKey,
-                groupKey = raw.groupKey,
-                conversationKey = extracted.conversationKey,
-                channelId = raw.channelId,
-                title = extracted.title,
-                body = extracted.body,
-                fullSearchText = extracted.fullSearchText,
-                subText = extracted.subText,
-                conversationTitle = extracted.conversationTitle,
-                styleType = extracted.styleType,
-                isGroupConversation = extracted.isGroupConversation,
-                isSystemRedacted = extracted.isSystemRedacted,
-                isPinned = false,
-                contentFingerprint = extracted.contentFingerprint,
-                receivedAt = receivedAt,
-                receivedDateEpochDay = epochDay,
-                updatedAt = nowMillis,
-                dismissedAt = null
-            )
-        )
-
-        if (extracted.messages.isNotEmpty()) {
-            notificationDao.insertMessages(
-                extracted.messages.map { msg ->
-                    NotificationMessageEntity(
-                        recordId = recordId,
-                        senderName = msg.senderName,
-                        messageText = msg.messageText,
-                        sentAt = msg.sentAt,
-                        isSelf = msg.isSelf,
-                        messageHash = msg.messageHash
+                    val mergedBody = NotificationContentExtractor.formatMessagesAsText(
+                        messages = combinedMessages,
+                        conversationTitle = extracted.title
                     )
-                }
-            )
-        }
+                    val mergedSearchText = buildString {
+                        append(mergedBody)
+                        extracted.subText?.let { sub ->
+                            if (isNotEmpty()) append('\n')
+                            append(sub)
+                        }
+                    }
+                    val mergedFingerprint = HashUtils.sha256(raw.appPackage, extracted.title, mergedBody)
+                    val latestTime = maxOf(activeConversation.record.receivedAt, receivedAt)
 
-        allowedDao.incrementCaptureStats(raw.appPackage, receivedAt)
-        return CaptureOutcome.INSERTED_NEW
+                    notificationDao.updateConversationRecord(
+                        recordId = activeConversation.record.id,
+                        title = extracted.title,
+                        body = mergedBody,
+                        fullSearchText = mergedSearchText,
+                        fingerprint = mergedFingerprint,
+                        receivedAt = latestTime,
+                        updatedAt = nowMillis
+                    )
+                    allowedDao.incrementCaptureStats(raw.appPackage, latestTime)
+                    return@withTransaction CaptureOutcome.APPENDED_TO_CONVERSATION
+                }
+            }
+
+            val duplicate = notificationDao.findRecentDuplicate(
+                appPackage = raw.appPackage,
+                fingerprint = extracted.contentFingerprint,
+                minTimestamp = receivedAt - DEDUP_WINDOW_MS
+            )
+            if (duplicate != null) {
+                return@withTransaction CaptureOutcome.IGNORED_DUPLICATE
+            }
+
+            val recordId = notificationDao.insertRecord(
+                NotificationRecordEntity(
+                    appPackage = raw.appPackage,
+                    appName = raw.appName.ifBlank { raw.appPackage },
+                    notificationKey = raw.notificationKey,
+                    groupKey = raw.groupKey,
+                    conversationKey = extracted.conversationKey,
+                    channelId = raw.channelId,
+                    title = extracted.title,
+                    body = extracted.body,
+                    fullSearchText = extracted.fullSearchText,
+                    subText = extracted.subText,
+                    conversationTitle = extracted.conversationTitle,
+                    styleType = extracted.styleType,
+                    isGroupConversation = extracted.isGroupConversation,
+                    isSystemRedacted = extracted.isSystemRedacted,
+                    isPinned = false,
+                    contentFingerprint = extracted.contentFingerprint,
+                    receivedAt = receivedAt,
+                    receivedDateEpochDay = epochDay,
+                    updatedAt = nowMillis,
+                    dismissedAt = null
+                )
+            )
+
+            if (extracted.messages.isNotEmpty()) {
+                notificationDao.insertMessages(
+                    extracted.messages.map { msg ->
+                        NotificationMessageEntity(
+                            recordId = recordId,
+                            senderName = msg.senderName,
+                            messageText = msg.messageText,
+                            sentAt = msg.sentAt,
+                            isSelf = msg.isSelf,
+                            messageHash = msg.messageHash
+                        )
+                    }
+                )
+            }
+
+            allowedDao.incrementCaptureStats(raw.appPackage, receivedAt)
+            CaptureOutcome.INSERTED_NEW
+        }
     }
 
     suspend fun processRemoved(notificationKey: String, removedAtMillis: Long = System.currentTimeMillis()) {

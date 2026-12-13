@@ -6,6 +6,7 @@ import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.ListenerHealth
 import com.pingbox.app.domain.model.NotificationRecord
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.repository.NotificationRepository
 import com.pingbox.app.domain.repository.SettingsRepository
 import com.pingbox.app.service.ListenerHealthMonitor
@@ -27,6 +28,7 @@ data class ArchiveUiState(
     val filter: ArchiveFilter = ArchiveFilter(),
     val dailySummaries: List<DailySummary> = emptyList(),
     val searchResults: List<NotificationRecord> = emptyList(),
+    val hasMoreSearchResults: Boolean = false,
     val recordedApps: List<Pair<String, String>> = emptyList(),
     val health: ListenerHealth = ListenerHealth(),
     val showArchiveResetNotice: Boolean = false,
@@ -59,22 +61,23 @@ class ArchiveViewModel @Inject constructor(
         if (filter.hasActiveFilter) {
             notificationRepository.observeSearchResults(filter)
         } else {
-            flowOf(emptyList())
+            flowOf(SearchResultsPage())
         }
     }
 
     val uiState: StateFlow<ArchiveUiState> = combine(
-        combine(filterState, summariesFlow, searchResultsFlow) { filter, summaries, results ->
-            Triple(filter, summaries, results)
+        combine(filterState, summariesFlow, searchResultsFlow) { filter, summaries, searchPage ->
+            Triple(filter, summaries, searchPage)
         },
         notificationRepository.observeRecordedApps(),
         healthMonitor.health,
         settingsRepository.archiveResetNotice
-    ) { (filter, summaries, results), apps, health, resetNotice ->
+    ) { (filter, summaries, searchPage), apps, health, resetNotice ->
         ArchiveUiState(
             filter = filter,
             dailySummaries = summaries,
-            searchResults = results,
+            searchResults = searchPage.records,
+            hasMoreSearchResults = searchPage.hasMore,
             recordedApps = apps,
             health = health,
             showArchiveResetNotice = resetNotice,

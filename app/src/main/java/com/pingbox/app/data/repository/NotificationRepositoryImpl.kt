@@ -10,6 +10,7 @@ import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.ChatMessageItem
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.NotificationRecord
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.model.UserSettings
 import com.pingbox.app.domain.repository.NotificationRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,10 +65,25 @@ class NotificationRepositoryImpl @Inject constructor(
         emitAll(dao.observeRecordsWithMessages(query).map { list -> list.map { it.toDomain() } })
     }
 
-    override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> = flow {
+    override fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage> = flow {
         val dao = databaseProvider.get().notificationDao()
-        val query = FtsQuerySanitizer.buildRecordsQuery(filter = filter, fixedEpochDay = null, limit = 150)
-        emitAll(dao.observeRecordsWithMessages(query).map { list -> list.map { it.toDomain() } })
+        val query = FtsQuerySanitizer.buildRecordsQuery(
+            filter = filter,
+            fixedEpochDay = null,
+            limit = SEARCH_RESULTS_LIMIT + 1
+        )
+        emitAll(
+            dao.observeRecordsWithMessages(query).map { list ->
+                SearchResultsPage(
+                    records = list.take(SEARCH_RESULTS_LIMIT).map { it.toDomain() },
+                    hasMore = list.size > SEARCH_RESULTS_LIMIT
+                )
+            }
+        )
+    }
+
+    private companion object {
+        const val SEARCH_RESULTS_LIMIT = 150
     }
 
     override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> = flow {

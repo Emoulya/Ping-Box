@@ -11,6 +11,7 @@ import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.NotificationRecord
 import com.pingbox.app.domain.model.NotificationStyleType
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.model.SourceApp
 import com.pingbox.app.domain.model.UserSettings
 import com.pingbox.app.domain.repository.NotificationRepository
@@ -123,9 +124,9 @@ class ArchiveViewModelTest {
         override fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>> =
             recordsFlow.map { list -> list.filter { it.receivedDateEpochDay == epochDay } }
 
-        override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> =
+        override fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage> =
             recordsFlow.map { list ->
-                list.filter { record ->
+                val filtered = list.filter { record ->
                     val matchesQuery = filter.query.isBlank() ||
                         record.title.contains(filter.query, ignoreCase = true) ||
                         record.body.contains(filter.query, ignoreCase = true) ||
@@ -134,6 +135,7 @@ class ArchiveViewModelTest {
                     val matchesPkg = filter.selectedPackages.isEmpty() || record.appPackage in filter.selectedPackages
                     matchesQuery && matchesPin && matchesPkg
                 }
+                SearchResultsPage(records = filtered, hasMore = false)
             }
 
         override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> =
@@ -239,7 +241,7 @@ class ArchiveViewModelTest {
             private fun neverEmit(): Flow<Nothing> = flow { awaitCancellation() }
             override fun observeDailySummaries(filter: ArchiveFilter): Flow<List<DailySummary>> = neverEmit()
             override fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
-            override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
+            override fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage> = neverEmit()
             override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> = neverEmit()
             override fun observeRecordedApps(): Flow<List<Pair<String, String>>> = neverEmit()
             override suspend fun togglePin(recordId: Long): Boolean? = null

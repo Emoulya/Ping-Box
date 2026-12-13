@@ -180,7 +180,11 @@ fun ArchiveScreen(
             } else {
                 item(key = "search_count") {
                     Text(
-                        text = "${uiState.searchResults.size} hasil ditemukan",
+                        text = if (uiState.hasMoreSearchResults) {
+                            "150+ hasil, persempit pencarian"
+                        } else {
+                            "${uiState.searchResults.size} hasil ditemukan"
+                        },
                         style = PingBoxMonoStyle.copy(
                             fontSize = MaterialTheme.typography.labelSmall.fontSize
                         ),

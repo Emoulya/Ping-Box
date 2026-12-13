@@ -7,11 +7,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.pingbox.app.core.dispatchers.DispatcherProvider
 import com.pingbox.app.data.local.db.AllowedAppEntity
 import com.pingbox.app.data.local.db.FtsQuerySanitizer
+import com.pingbox.app.data.local.db.NotificationRecordEntity
 import com.pingbox.app.data.local.db.PingBoxDatabase
 import com.pingbox.app.data.local.db.PingBoxDatabaseProvider
 import com.pingbox.app.data.local.icons.AppIconDiskCache
 import com.pingbox.app.data.repository.NotificationRepositoryImpl
 import com.pingbox.app.domain.model.ArchiveFilter
+import com.pingbox.app.domain.model.NotificationStyleType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -115,8 +117,8 @@ class NotificationCaptureEngineTest {
         engine.processRemoved("0|com.whatsapp|1|chat_budi|100", baseTime + 10_000L)
 
         // Pencarian FTS harus menemukan pesan pertama dan kedua meski notifikasi telah dihapus dari panel
-        val searchFirst = repository.observeSearchResults(ArchiveFilter(query = "invoice")).first()
-        val searchSecond = repository.observeSearchResults(ArchiveFilter(query = "lampiran")).first()
+        val searchFirst = repository.observeSearchResults(ArchiveFilter(query = "invoice")).first().records
+        val searchSecond = repository.observeSearchResults(ArchiveFilter(query = "lampiran")).first().records
 
         assertEquals(1, searchFirst.size)
         assertEquals(1, searchSecond.size)
@@ -172,9 +174,45 @@ class NotificationCaptureEngineTest {
         val deletedCount = repository.purgeExpiredRecords(retentionDays = 30)
         assertEquals(1, deletedCount)
 
-        val remaining = repository.observeSearchResults(ArchiveFilter(pinnedOnly = true)).first()
+        val remaining = repository.observeSearchResults(ArchiveFilter(pinnedOnly = true)).first().records
         assertEquals(1, remaining.size)
         assertEquals("Bukti Transfer", remaining.first().title)
+    }
+
+    @Test
+    fun `search results flag hasMore when matches exceed 150`() = runTest {
+        allowApp("com.test.app", "Test App")
+        val baseTime = 1700000000000L
+        val dao = db.notificationDao()
+        repeat(151) { idx ->
+            dao.insertRecord(
+                NotificationRecordEntity(
+                    appPackage = "com.test.app",
+                    appName = "Test App",
+                    notificationKey = "k_$idx",
+                    groupKey = null,
+                    conversationKey = null,
+                    channelId = "default",
+                    title = "Pesan #$idx",
+                    body = "Isi notifikasi uji nomor $idx",
+                    fullSearchText = "Isi notifikasi uji nomor $idx",
+                    subText = null,
+                    conversationTitle = null,
+                    styleType = NotificationStyleType.STANDARD,
+                    isGroupConversation = false,
+                    isSystemRedacted = false,
+                    isPinned = true,
+                    contentFingerprint = "fp_$idx",
+                    receivedAt = baseTime + idx * 1000L,
+                    receivedDateEpochDay = 19675L,
+                    updatedAt = baseTime + idx * 1000L
+                )
+            )
+        }
+
+        val page = repository.observeSearchResults(ArchiveFilter(pinnedOnly = true)).first()
+        assertEquals(150, page.records.size)
+        assertTrue(page.hasMore)
     }
 
     private suspend fun allowApp(packageName: String, appName: String) {
