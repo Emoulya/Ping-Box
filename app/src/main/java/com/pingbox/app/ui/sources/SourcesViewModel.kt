@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -43,6 +44,8 @@ class SourcesViewModel @Inject constructor(
     private val selectedTabState = MutableStateFlow(SourceFilterTab.ALL)
     private val syncingState = MutableStateFlow(false)
 
+    private val allowedPackagesFlow = sourceAppRepository.observeAllowedPackages()
+
     private val showSystemFlow = settingsRepository.userSettings.map { it.showSystemApps }
 
     private val appsFlow = combine(showSystemFlow, queryState) { showSystem, query ->
@@ -52,12 +55,13 @@ class SourcesViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<SourcesUiState> = combine(
-        queryState,
-        selectedTabState,
-        showSystemFlow,
+        combine(queryState, selectedTabState, showSystemFlow) { query, tab, showSystem ->
+            Triple(query, tab, showSystem)
+        },
         appsFlow,
+        allowedPackagesFlow,
         syncingState
-    ) { query, tab, showSystem, apps, syncing ->
+    ) { (query, tab, showSystem), apps, allowedPackages, syncing ->
         val filtered = when (tab) {
             SourceFilterTab.ALL -> apps
             SourceFilterTab.ALLOWED -> apps.filter { it.isAllowed }
@@ -68,7 +72,7 @@ class SourcesViewModel @Inject constructor(
             selectedTab = tab,
             showSystemApps = showSystem,
             apps = filtered,
-            allowedCount = apps.count { it.isAllowed },
+            allowedCount = allowedPackages.size,
             isSyncing = syncing
         )
     }.stateIn(
@@ -115,10 +119,10 @@ class SourcesViewModel @Inject constructor(
     }
 
     fun onDisableAllAllowed() {
-        val allowedPackages = uiState.value.apps.filter { it.isAllowed }.map { it.packageName }
-        if (allowedPackages.isEmpty()) return
         viewModelScope.launch {
-            sourceAppRepository.setAllAllowed(allowedPackages, allowed = false)
+            val allAllowedPackages = sourceAppRepository.observeAllowedPackages().first().toList()
+            if (allAllowedPackages.isEmpty()) return@launch
+            sourceAppRepository.setAllAllowed(allAllowedPackages, allowed = false)
         }
     }
 }

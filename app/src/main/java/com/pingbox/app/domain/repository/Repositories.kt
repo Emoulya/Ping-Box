@@ -3,6 +3,7 @@ package com.pingbox.app.domain.repository
 import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.NotificationRecord
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.model.SourceApp
 import com.pingbox.app.domain.model.UserSettings
 import kotlinx.coroutines.flow.Flow
@@ -10,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface NotificationRepository {
     fun observeDailySummaries(filter: ArchiveFilter): Flow<List<DailySummary>>
     fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>>
-    fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>>
+    fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage>
     fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?>
     fun observeRecordedApps(): Flow<List<Pair<String, String>>>
     suspend fun togglePin(recordId: Long): Boolean?

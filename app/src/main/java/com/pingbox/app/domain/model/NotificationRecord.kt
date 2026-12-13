@@ -65,3 +65,11 @@ data class ArchiveFilter(
             endEpochDay != null ||
             pinnedOnly
 }
+
+/**
+ * Halaman hasil pencarian arsip dengan penanda apakah total kecocokan melampaui batas tampilan.
+ */
+data class SearchResultsPage(
+    val records: List<NotificationRecord> = emptyList(),
+    val hasMore: Boolean = false
+)
