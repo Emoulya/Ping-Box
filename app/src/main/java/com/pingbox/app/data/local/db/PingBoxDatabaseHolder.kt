@@ -3,6 +3,7 @@ package com.pingbox.app.data.local.db
 import android.content.Context
 import androidx.room.Room
 import com.pingbox.app.core.dispatchers.DispatcherProvider
+import com.pingbox.app.core.security.AndroidArchiveDatabaseStorage
 import com.pingbox.app.core.security.DatabaseKeyManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
@@ -23,11 +24,24 @@ interface PingBoxDatabaseProvider {
  * Membuka PingBoxDatabase terenkripsi SQLCipher pada Dispatchers.IO tanpa memblokir UI.
  */
 @Singleton
-class EncryptedPingBoxDatabaseProvider @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class EncryptedPingBoxDatabaseProvider(
+    private val context: Context,
     private val keyManager: DatabaseKeyManager,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val databaseName: String
 ) : PingBoxDatabaseProvider {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        keyManager: DatabaseKeyManager,
+        dispatcherProvider: DispatcherProvider
+    ) : this(
+        context = context,
+        keyManager = keyManager,
+        dispatcherProvider = dispatcherProvider,
+        databaseName = AndroidArchiveDatabaseStorage.DATABASE_NAME
+    )
 
     private val mutex = Mutex()
 
@@ -45,11 +59,11 @@ class EncryptedPingBoxDatabaseProvider @Inject constructor(
                 val db = Room.databaseBuilder(
                     context.applicationContext,
                     PingBoxDatabase::class.java,
-                    DATABASE_NAME
+                    databaseName
                 )
                     .openHelperFactory(factory)
                     .build()
-                passphrase.fill(0)
+                // SupportOpenHelperFactory menyimpan referensi byte[] tanpa menyalinnya, sehingga tidak boleh di-fill(0) di sini
                 instance = db
                 db
             }
@@ -58,6 +72,5 @@ class EncryptedPingBoxDatabaseProvider @Inject constructor(
 
     private companion object {
         const val SQLCIPHER_NATIVE_LIB = "sqlcipher"
-        const val DATABASE_NAME = "pingbox_archive.db"
     }
 }

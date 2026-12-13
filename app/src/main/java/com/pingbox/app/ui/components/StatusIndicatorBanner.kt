@@ -263,7 +263,7 @@ fun StatusIndicatorBanner(
 }
 
 @Composable
-private fun AlertBannerCard(
+internal fun AlertBannerCard(
     title: String,
     description: String,
     actionLabel: String,

@@ -10,7 +10,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.pingbox.app.core.dispatchers.DispatcherProvider
-import com.pingbox.app.data.local.datastore.SettingsPreferencesDataStore
+import com.pingbox.app.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +28,7 @@ import javax.inject.Singleton
 @Singleton
 class AppLockManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val settingsDataStore: SettingsPreferencesDataStore,
+    private val settingsRepository: SettingsRepository,
     dispatcherProvider: DispatcherProvider
 ) : DefaultLifecycleObserver {
 
@@ -48,7 +48,7 @@ class AppLockManager @Inject constructor(
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         scope.launch {
-            settingsDataStore.userSettings.collectLatest { settings ->
+            settingsRepository.userSettings.collectLatest { settings ->
                 isLockEnabled = settings.isAppLockEnabled
                 lockTimeoutSeconds = settings.lockTimeoutSeconds
 
@@ -96,12 +96,6 @@ class AppLockManager @Inject constructor(
         hasUnlockedInitialSession = true
         lastBackgroundElapsedMs = null
         _isLocked.value = false
-    }
-
-    fun lockNow() {
-        if (isLockEnabled) {
-            _isLocked.value = true
-        }
     }
 
     fun canUseDeviceAuthentication(): Boolean {

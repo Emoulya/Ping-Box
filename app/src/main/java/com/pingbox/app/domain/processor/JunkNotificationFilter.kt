@@ -10,8 +10,11 @@ import javax.inject.Singleton
 @Singleton
 class JunkNotificationFilter @Inject constructor() {
 
+    fun isSelfOrBlankPackage(appPackage: String, ownPackageName: String): Boolean =
+        appPackage.isBlank() || appPackage == ownPackageName
+
     fun shouldIgnore(raw: RawNotificationSnapshot, ownPackageName: String): Boolean {
-        if (raw.appPackage.isBlank() || raw.appPackage == ownPackageName) return true
+        if (isSelfOrBlankPackage(raw.appPackage, ownPackageName)) return true
 
         // Abaikan notifikasi berkelanjutan: pemutar musik, timer berjalan, VPN, layanan foreground
         if ((raw.flags and TRANSIENT_FLAGS_MASK) != 0) return true

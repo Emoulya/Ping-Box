@@ -78,8 +78,7 @@ class NotificationContentExtractor @Inject constructor() {
         }
 
         val isSystemRedacted = REDACTED_TEXT_MARKERS.any { marker ->
-            resolvedBody.equals(marker, ignoreCase = true) ||
-                resolvedBody.contains(marker, ignoreCase = true)
+            resolvedBody.contains(marker, ignoreCase = true)
         }
 
         val conversationKey = if (styleType == NotificationStyleType.MESSAGING) {

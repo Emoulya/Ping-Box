@@ -36,6 +36,7 @@ interface AllowedAppDao {
             isSystemApp = :isSystemApp,
             updatedAt = :updatedAt
         WHERE packageName = :packageName
+          AND (appName != :appName OR isSystemApp != :isSystemApp)
         """
     )
     suspend fun updateAppMetadata(
@@ -86,6 +87,19 @@ interface AllowedAppDao {
 
     @Query("UPDATE allowed_apps SET isAllowed = :allowed, updatedAt = :updatedAt WHERE packageName IN (:packageNames)")
     suspend fun setAllAllowed(packageNames: List<String>, allowed: Boolean, updatedAt: Long)
+
+    @Query(
+        """
+        SELECT packageName AS appPackage, appName
+        FROM allowed_apps
+        WHERE captureCount > 0
+        ORDER BY appName COLLATE NOCASE ASC
+        """
+    )
+    fun observeCapturedApps(): Flow<List<RecordedAppTuple>>
+
+    @Query("UPDATE allowed_apps SET captureCount = 0, lastCapturedAt = NULL")
+    suspend fun resetAllCaptureStats()
 
     @Query(
         """

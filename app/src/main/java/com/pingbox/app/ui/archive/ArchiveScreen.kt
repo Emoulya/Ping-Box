@@ -45,11 +45,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pingbox.app.core.util.DateFormatter
 import com.pingbox.app.domain.model.DailySummary
+import com.pingbox.app.ui.components.AlertBannerCard
 import com.pingbox.app.ui.components.AppIconBox
 import com.pingbox.app.ui.components.EmptyStateView
 import com.pingbox.app.ui.components.NotificationRowCard
@@ -76,10 +75,7 @@ fun ArchiveScreen(
 
     var showAppFilterSheet by remember { mutableStateOf(false) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.healthMonitor.refreshStatus()
-    }
+    val appNameLookup = remember(uiState.recordedApps) { uiState.recordedApps.toMap() }
 
     LazyColumn(
         modifier = modifier
@@ -129,6 +125,18 @@ fun ArchiveScreen(
                     context.startActivity(viewModel.healthMonitor.createAutostartSettingsIntent())
                 }
             )
+        }
+
+        if (uiState.showArchiveResetNotice) {
+            item(key = "archive_reset_notice") {
+                AlertBannerCard(
+                    title = "Arsip dimulai ulang",
+                    description = "Kunci keamanan perangkat tidak lagi cocok sehingga arsip direset ke kondisi bersih",
+                    actionLabel = "Tutup",
+                    isError = false,
+                    onAction = viewModel::onDismissArchiveResetNotice
+                )
+            }
         }
 
         item(key = "search_bar") {
@@ -208,7 +216,7 @@ fun ArchiveScreen(
                 items(uiState.dailySummaries, key = { it.epochDay }) { summary ->
                     DailySummaryCard(
                         summary = summary,
-                        appNameLookup = uiState.recordedApps.toMap(),
+                        appNameLookup = appNameLookup,
                         onClick = { onOpenDay(summary.epochDay) }
                     )
                 }

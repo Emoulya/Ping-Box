@@ -11,8 +11,11 @@ import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.NotificationRecord
 import com.pingbox.app.domain.model.NotificationStyleType
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.model.SourceApp
+import com.pingbox.app.domain.model.UserSettings
 import com.pingbox.app.domain.repository.NotificationRepository
+import com.pingbox.app.domain.repository.SettingsRepository
 import com.pingbox.app.domain.repository.SourceAppRepository
 import com.pingbox.app.service.ListenerHealthMonitor
 import com.pingbox.app.service.PingBoxNotificationListenerService
@@ -121,9 +124,9 @@ class ArchiveViewModelTest {
         override fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>> =
             recordsFlow.map { list -> list.filter { it.receivedDateEpochDay == epochDay } }
 
-        override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> =
+        override fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage> =
             recordsFlow.map { list ->
-                list.filter { record ->
+                val filtered = list.filter { record ->
                     val matchesQuery = filter.query.isBlank() ||
                         record.title.contains(filter.query, ignoreCase = true) ||
                         record.body.contains(filter.query, ignoreCase = true) ||
@@ -132,6 +135,7 @@ class ArchiveViewModelTest {
                     val matchesPkg = filter.selectedPackages.isEmpty() || record.appPackage in filter.selectedPackages
                     matchesQuery && matchesPin && matchesPkg
                 }
+                SearchResultsPage(records = filtered, hasMore = false)
             }
 
         override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> =
@@ -153,7 +157,6 @@ class ArchiveViewModelTest {
 
         override suspend fun deleteRecord(recordId: Long) {}
         override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int = 0
-        override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int = 0
         override suspend fun deleteAll(includePinned: Boolean): Int = 0
         override suspend fun purgeExpiredRecords(retentionDays: Int): Int = 0
     }
@@ -163,11 +166,21 @@ class ArchiveViewModelTest {
             flowOf(emptyList())
         override fun observeAllowedPackages(): Flow<Set<String>> =
             flowOf(setOf("com.bca", "com.whatsapp"))
-        override suspend fun isPackageAllowed(packageName: String): Boolean = true
         override suspend fun syncInstalledApps() {}
         override suspend fun setAppAllowed(packageName: String, appName: String, isSystemApp: Boolean, allowed: Boolean) {}
         override suspend fun setAllAllowed(packageNames: List<String>, allowed: Boolean) {}
-        override suspend fun ensureDiscoveredSource(packageName: String, appName: String, isSystemApp: Boolean) {}
+    }
+
+    private class FakeSettingsRepository : SettingsRepository {
+        override val userSettings: Flow<UserSettings> = flowOf(UserSettings())
+        override val archiveResetNotice: Flow<Boolean> = flowOf(false)
+        override suspend fun setAppLockEnabled(enabled: Boolean) {}
+        override suspend fun setLockTimeoutSeconds(seconds: Int) {}
+        override suspend fun setScreenshotBlocked(blocked: Boolean) {}
+        override suspend fun setRetentionDays(days: Int) {}
+        override suspend fun setShowSystemApps(show: Boolean) {}
+        override suspend fun setOnboardingCompleted(completed: Boolean) {}
+        override suspend fun clearArchiveResetNotice() {}
     }
 
     @Before
@@ -185,7 +198,7 @@ class ArchiveViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repo = FakeNotificationRepository()
         val monitor = ListenerHealthMonitor(context, FakeSourceAppRepository(), dispatchers)
-        val vm = ArchiveViewModel(repo, monitor)
+        val vm = ArchiveViewModel(repo, FakeSettingsRepository(), monitor)
 
         val collector = backgroundScope.launch { vm.uiState.collect {} }
 
@@ -225,19 +238,18 @@ class ArchiveViewModelTest {
             private fun neverEmit(): Flow<Nothing> = flow { awaitCancellation() }
             override fun observeDailySummaries(filter: ArchiveFilter): Flow<List<DailySummary>> = neverEmit()
             override fun observeDayRecords(epochDay: Long, filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
-            override fun observeSearchResults(filter: ArchiveFilter): Flow<List<NotificationRecord>> = neverEmit()
+            override fun observeSearchResults(filter: ArchiveFilter): Flow<SearchResultsPage> = neverEmit()
             override fun observeRecordDetail(recordId: Long): Flow<NotificationRecord?> = neverEmit()
             override fun observeRecordedApps(): Flow<List<Pair<String, String>>> = neverEmit()
             override suspend fun togglePin(recordId: Long): Boolean? = null
             override suspend fun deleteRecord(recordId: Long) {}
             override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int = 0
-            override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int = 0
             override suspend fun deleteAll(includePinned: Boolean): Int = 0
             override suspend fun purgeExpiredRecords(retentionDays: Int): Int = 0
         }
 
         val monitor = ListenerHealthMonitor(context, FakeSourceAppRepository(), dispatchers)
-        val vm = ArchiveViewModel(slowRepo, monitor)
+        val vm = ArchiveViewModel(slowRepo, FakeSettingsRepository(), monitor)
 
         val initialHealth = vm.uiState.value.health
         assertTrue(initialHealth.isNotificationAccessEnabled)

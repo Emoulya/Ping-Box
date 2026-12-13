@@ -12,6 +12,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val dataStore: SettingsPreferencesDataStore
 ) : SettingsRepository {
     override val userSettings: Flow<UserSettings> = dataStore.userSettings
+    override val archiveResetNotice: Flow<Boolean> = dataStore.archiveResetNotice
 
     override suspend fun setAppLockEnabled(enabled: Boolean) = dataStore.setAppLockEnabled(enabled)
 
@@ -25,4 +26,6 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setOnboardingCompleted(completed: Boolean) =
         dataStore.setOnboardingCompleted(completed)
+
+    override suspend fun clearArchiveResetNotice() = dataStore.setArchiveResetNotice(false)
 }

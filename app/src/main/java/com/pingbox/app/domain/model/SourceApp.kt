@@ -24,7 +24,4 @@ data class ListenerHealth(
     val isReconnecting: Boolean = false,
     val rebindFailed: Boolean = false,
     val supportsAutostartSettings: Boolean = false
-) {
-    val isHealthy: Boolean
-        get() = isNotificationAccessEnabled && isServiceConnected && isIgnoringBatteryOptimizations
-}
+)

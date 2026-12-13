@@ -6,7 +6,9 @@ import com.pingbox.app.domain.model.ArchiveFilter
 import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.ListenerHealth
 import com.pingbox.app.domain.model.NotificationRecord
+import com.pingbox.app.domain.model.SearchResultsPage
 import com.pingbox.app.domain.repository.NotificationRepository
+import com.pingbox.app.domain.repository.SettingsRepository
 import com.pingbox.app.service.ListenerHealthMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,8 +28,10 @@ data class ArchiveUiState(
     val filter: ArchiveFilter = ArchiveFilter(),
     val dailySummaries: List<DailySummary> = emptyList(),
     val searchResults: List<NotificationRecord> = emptyList(),
+    val hasMoreSearchResults: Boolean = false,
     val recordedApps: List<Pair<String, String>> = emptyList(),
     val health: ListenerHealth = ListenerHealth(),
+    val showArchiveResetNotice: Boolean = false,
     val isLoading: Boolean = true
 )
 
@@ -35,6 +39,7 @@ data class ArchiveUiState(
 @HiltViewModel
 class ArchiveViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
+    private val settingsRepository: SettingsRepository,
     val healthMonitor: ListenerHealthMonitor
 ) : ViewModel() {
 
@@ -56,23 +61,26 @@ class ArchiveViewModel @Inject constructor(
         if (filter.hasActiveFilter) {
             notificationRepository.observeSearchResults(filter)
         } else {
-            flowOf(emptyList())
+            flowOf(SearchResultsPage())
         }
     }
 
     val uiState: StateFlow<ArchiveUiState> = combine(
-        filterState,
-        summariesFlow,
-        searchResultsFlow,
+        combine(filterState, summariesFlow, searchResultsFlow) { filter, summaries, searchPage ->
+            Triple(filter, summaries, searchPage)
+        },
         notificationRepository.observeRecordedApps(),
-        healthMonitor.health
-    ) { filter, summaries, results, apps, health ->
+        healthMonitor.health,
+        settingsRepository.archiveResetNotice
+    ) { (filter, summaries, searchPage), apps, health, resetNotice ->
         ArchiveUiState(
             filter = filter,
             dailySummaries = summaries,
-            searchResults = results,
+            searchResults = searchPage.records,
+            hasMoreSearchResults = searchPage.hasMore,
             recordedApps = apps,
             health = health,
+            showArchiveResetNotice = resetNotice,
             isLoading = false
         )
     }.stateIn(
@@ -114,6 +122,12 @@ class ArchiveViewModel @Inject constructor(
     fun onTogglePin(recordId: Long) {
         viewModelScope.launch {
             notificationRepository.togglePin(recordId)
+        }
+    }
+
+    fun onDismissArchiveResetNotice() {
+        viewModelScope.launch {
+            settingsRepository.clearArchiveResetNotice()
         }
     }
 }
