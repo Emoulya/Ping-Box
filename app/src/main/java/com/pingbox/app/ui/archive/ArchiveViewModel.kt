@@ -7,6 +7,7 @@ import com.pingbox.app.domain.model.DailySummary
 import com.pingbox.app.domain.model.ListenerHealth
 import com.pingbox.app.domain.model.NotificationRecord
 import com.pingbox.app.domain.repository.NotificationRepository
+import com.pingbox.app.domain.repository.SettingsRepository
 import com.pingbox.app.service.ListenerHealthMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +29,7 @@ data class ArchiveUiState(
     val searchResults: List<NotificationRecord> = emptyList(),
     val recordedApps: List<Pair<String, String>> = emptyList(),
     val health: ListenerHealth = ListenerHealth(),
+    val showArchiveResetNotice: Boolean = false,
     val isLoading: Boolean = true
 )
 
@@ -35,6 +37,7 @@ data class ArchiveUiState(
 @HiltViewModel
 class ArchiveViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
+    private val settingsRepository: SettingsRepository,
     val healthMonitor: ListenerHealthMonitor
 ) : ViewModel() {
 
@@ -61,18 +64,20 @@ class ArchiveViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<ArchiveUiState> = combine(
-        filterState,
-        summariesFlow,
-        searchResultsFlow,
+        combine(filterState, summariesFlow, searchResultsFlow) { filter, summaries, results ->
+            Triple(filter, summaries, results)
+        },
         notificationRepository.observeRecordedApps(),
-        healthMonitor.health
-    ) { filter, summaries, results, apps, health ->
+        healthMonitor.health,
+        settingsRepository.archiveResetNotice
+    ) { (filter, summaries, results), apps, health, resetNotice ->
         ArchiveUiState(
             filter = filter,
             dailySummaries = summaries,
             searchResults = results,
             recordedApps = apps,
             health = health,
+            showArchiveResetNotice = resetNotice,
             isLoading = false
         )
     }.stateIn(
@@ -114,6 +119,12 @@ class ArchiveViewModel @Inject constructor(
     fun onTogglePin(recordId: Long) {
         viewModelScope.launch {
             notificationRepository.togglePin(recordId)
+        }
+    }
+
+    fun onDismissArchiveResetNotice() {
+        viewModelScope.launch {
+            settingsRepository.clearArchiveResetNotice()
         }
     }
 }

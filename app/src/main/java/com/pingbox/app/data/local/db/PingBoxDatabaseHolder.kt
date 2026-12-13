@@ -3,6 +3,7 @@ package com.pingbox.app.data.local.db
 import android.content.Context
 import androidx.room.Room
 import com.pingbox.app.core.dispatchers.DispatcherProvider
+import com.pingbox.app.core.security.AndroidArchiveDatabaseStorage
 import com.pingbox.app.core.security.DatabaseKeyManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
@@ -45,11 +46,11 @@ class EncryptedPingBoxDatabaseProvider @Inject constructor(
                 val db = Room.databaseBuilder(
                     context.applicationContext,
                     PingBoxDatabase::class.java,
-                    DATABASE_NAME
+                    AndroidArchiveDatabaseStorage.DATABASE_NAME
                 )
                     .openHelperFactory(factory)
                     .build()
-                passphrase.fill(0)
+                // SupportOpenHelperFactory menyimpan referensi byte[] tanpa menyalinnya, sehingga tidak boleh di-fill(0) di sini
                 instance = db
                 db
             }
@@ -58,6 +59,5 @@ class EncryptedPingBoxDatabaseProvider @Inject constructor(
 
     private companion object {
         const val SQLCIPHER_NATIVE_LIB = "sqlcipher"
-        const val DATABASE_NAME = "pingbox_archive.db"
     }
 }

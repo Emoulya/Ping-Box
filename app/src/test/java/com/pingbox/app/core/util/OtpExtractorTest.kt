@@ -41,4 +41,27 @@ class OtpExtractorTest {
         )
         assertEquals("918273", result)
     }
+
+    @Test
+    fun `prefers code after keyword over preceding transaction amount`() {
+        val result = OtpExtractor.extract(
+            title = "Bank",
+            body = "Transaksi 250000 diproses. Kode OTP 481516"
+        )
+        assertEquals("481516", result)
+    }
+
+    @Test
+    fun `prefers code after keyword over phone number segments`() {
+        val first = OtpExtractor.extract(
+            title = "Akun",
+            body = "Nomor 0812-3456-7890: kode 482910"
+        )
+        val second = OtpExtractor.extract(
+            title = "Akun",
+            body = "Kode OTP untuk nomor 0812-3456-7890 adalah 482910"
+        )
+        assertEquals("482910", first)
+        assertEquals("482910", second)
+    }
 }

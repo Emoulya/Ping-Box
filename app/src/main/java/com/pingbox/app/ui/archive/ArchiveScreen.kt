@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pingbox.app.core.util.DateFormatter
 import com.pingbox.app.domain.model.DailySummary
+import com.pingbox.app.ui.components.AlertBannerCard
 import com.pingbox.app.ui.components.AppIconBox
 import com.pingbox.app.ui.components.EmptyStateView
 import com.pingbox.app.ui.components.NotificationRowCard
@@ -129,6 +130,18 @@ fun ArchiveScreen(
                     context.startActivity(viewModel.healthMonitor.createAutostartSettingsIntent())
                 }
             )
+        }
+
+        if (uiState.showArchiveResetNotice) {
+            item(key = "archive_reset_notice") {
+                AlertBannerCard(
+                    title = "Arsip dimulai ulang",
+                    description = "Kunci keamanan perangkat tidak lagi cocok sehingga arsip direset ke kondisi bersih",
+                    actionLabel = "Tutup",
+                    isError = false,
+                    onAction = viewModel::onDismissArchiveResetNotice
+                )
+            }
         }
 
         item(key = "search_bar") {

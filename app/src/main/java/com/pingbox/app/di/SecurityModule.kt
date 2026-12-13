@@ -2,7 +2,9 @@ package com.pingbox.app.di
 
 import com.pingbox.app.core.dispatchers.DefaultDispatcherProvider
 import com.pingbox.app.core.dispatchers.DispatcherProvider
+import com.pingbox.app.core.security.AndroidArchiveDatabaseStorage
 import com.pingbox.app.core.security.AndroidKeystoreCryptoManager
+import com.pingbox.app.core.security.ArchiveDatabaseStorage
 import com.pingbox.app.core.security.CryptoCipher
 import com.pingbox.app.core.security.DataStoreEncryptedKeyStore
 import com.pingbox.app.core.security.EncryptedKeyStore
@@ -27,4 +29,8 @@ abstract class SecurityModule {
     @Binds
     @Singleton
     abstract fun bindEncryptedKeyStore(impl: DataStoreEncryptedKeyStore): EncryptedKeyStore
+
+    @Binds
+    @Singleton
+    abstract fun bindArchiveDatabaseStorage(impl: AndroidArchiveDatabaseStorage): ArchiveDatabaseStorage
 }
