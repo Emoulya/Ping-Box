@@ -43,9 +43,6 @@ class SourcesViewModelTest {
         override fun observeAllowedPackages(): Flow<Set<String>> =
             appsFlow.map { list -> list.filter { it.isAllowed }.map { it.packageName }.toSet() }
 
-        override suspend fun isPackageAllowed(packageName: String): Boolean =
-            appsFlow.value.any { it.packageName == packageName && it.isAllowed }
-
         override suspend fun syncInstalledApps() {}
 
         override suspend fun setAppAllowed(
@@ -65,8 +62,6 @@ class SourcesViewModelTest {
                 if (it.packageName in targets) it.copy(isAllowed = allowed) else it
             }
         }
-
-        override suspend fun ensureDiscoveredSource(packageName: String, appName: String, isSystemApp: Boolean) {}
     }
 
     private class FakeSettingsRepository : SettingsRepository {

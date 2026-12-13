@@ -38,8 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pingbox.app.ui.components.AppIconBox
 import com.pingbox.app.ui.components.SearchFieldBar
@@ -55,10 +53,6 @@ fun OnboardingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.healthMonitor.refreshStatus()
-    }
 
     Column(
         modifier = modifier

@@ -24,7 +24,6 @@ object PingBoxColors {
     val AmberBorder = Color(0x4DF0A83E)
 
     val Positive = Color(0xFF4CC38A)
-    val PositiveTint = Color(0x1A4CC38A)
 
     val Negative = Color(0xFFE5484D)
     val NegativeTint = Color(0x1AE5484D)

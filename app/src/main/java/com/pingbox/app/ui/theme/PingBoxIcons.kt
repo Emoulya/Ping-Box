@@ -164,14 +164,6 @@ object PingBoxIcons {
         }
     }
 
-    val Check: ImageVector by lazy {
-        strokeIcon("Check") {
-            linePath {
-                moveTo(5f, 12f); lineTo(10f, 17f); lineTo(19f, 7f)
-            }
-        }
-    }
-
     val Lock: ImageVector by lazy {
         strokeIcon("Lock") {
             linePath {
@@ -234,15 +226,6 @@ object PingBoxIcons {
                 moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f)
                 moveTo(10f, 14f); lineTo(20f, 4f)
                 moveTo(18f, 13f); lineTo(18f, 19f); lineTo(5f, 19f); lineTo(5f, 6f); lineTo(11f, 6f)
-            }
-        }
-    }
-
-    val MessageSquare: ImageVector by lazy {
-        strokeIcon("MessageSquare") {
-            linePath {
-                moveTo(4f, 5f); lineTo(20f, 5f); lineTo(20f, 16f); lineTo(9f, 16f)
-                lineTo(4f, 20f); close()
             }
         }
     }

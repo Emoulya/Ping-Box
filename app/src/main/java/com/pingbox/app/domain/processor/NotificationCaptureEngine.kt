@@ -42,7 +42,9 @@ class NotificationCaptureEngine @Inject constructor(
         nowMillis: Long = System.currentTimeMillis(),
         zoneId: ZoneId = ZoneId.systemDefault()
     ): CaptureOutcome {
-        if (raw.appPackage == ownPackageName) return CaptureOutcome.IGNORED_JUNK
+        if (junkFilter.isSelfOrBlankPackage(raw.appPackage, ownPackageName)) {
+            return CaptureOutcome.IGNORED_JUNK
+        }
 
         val db = databaseProvider.get()
         val allowedDao = db.allowedAppDao()

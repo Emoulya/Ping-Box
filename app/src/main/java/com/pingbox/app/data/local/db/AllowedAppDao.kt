@@ -36,6 +36,7 @@ interface AllowedAppDao {
             isSystemApp = :isSystemApp,
             updatedAt = :updatedAt
         WHERE packageName = :packageName
+          AND (appName != :appName OR isSystemApp != :isSystemApp)
         """
     )
     suspend fun updateAppMetadata(

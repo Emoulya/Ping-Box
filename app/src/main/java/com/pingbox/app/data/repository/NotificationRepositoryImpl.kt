@@ -127,11 +127,6 @@ class NotificationRepositoryImpl @Inject constructor(
             databaseProvider.get().notificationDao().deleteByDay(epochDay, includePinned)
         }
 
-    override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int =
-        withContext(dispatcherProvider.io) {
-            databaseProvider.get().notificationDao().deleteByPackage(packageName, includePinned)
-        }
-
     override suspend fun deleteAll(includePinned: Boolean): Int =
         withContext(dispatcherProvider.io) {
             val db = databaseProvider.get()
