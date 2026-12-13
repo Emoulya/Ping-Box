@@ -1,6 +1,5 @@
 # SQLCipher
 -keep class net.zetetic.** { *; }
--keep class org.sqlite.** { *; }
 
 # Kotlin Serialization (Nav3 NavKeys)
 -keepattributes *Annotation*, InnerClasses

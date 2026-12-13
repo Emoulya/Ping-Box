@@ -68,7 +68,7 @@ interface NotificationDao {
         minTimestamp: Long
     ): NotificationRecordEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertRecord(record: NotificationRecordEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -151,14 +151,6 @@ interface NotificationDao {
         """
     )
     suspend fun deleteByDay(epochDay: Long, includePinned: Boolean): Int
-
-    @Query(
-        """
-        DELETE FROM notification_records
-        WHERE appPackage = :packageName AND (:includePinned = 1 OR isPinned = 0)
-        """
-    )
-    suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int
 
     @Query("DELETE FROM notification_records WHERE (:includePinned = 1 OR isPinned = 0)")
     suspend fun deleteAll(includePinned: Boolean): Int

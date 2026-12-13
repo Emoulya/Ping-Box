@@ -157,7 +157,6 @@ class ArchiveViewModelTest {
 
         override suspend fun deleteRecord(recordId: Long) {}
         override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int = 0
-        override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int = 0
         override suspend fun deleteAll(includePinned: Boolean): Int = 0
         override suspend fun purgeExpiredRecords(retentionDays: Int): Int = 0
     }
@@ -167,11 +166,9 @@ class ArchiveViewModelTest {
             flowOf(emptyList())
         override fun observeAllowedPackages(): Flow<Set<String>> =
             flowOf(setOf("com.bca", "com.whatsapp"))
-        override suspend fun isPackageAllowed(packageName: String): Boolean = true
         override suspend fun syncInstalledApps() {}
         override suspend fun setAppAllowed(packageName: String, appName: String, isSystemApp: Boolean, allowed: Boolean) {}
         override suspend fun setAllAllowed(packageNames: List<String>, allowed: Boolean) {}
-        override suspend fun ensureDiscoveredSource(packageName: String, appName: String, isSystemApp: Boolean) {}
     }
 
     private class FakeSettingsRepository : SettingsRepository {
@@ -247,7 +244,6 @@ class ArchiveViewModelTest {
             override suspend fun togglePin(recordId: Long): Boolean? = null
             override suspend fun deleteRecord(recordId: Long) {}
             override suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int = 0
-            override suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int = 0
             override suspend fun deleteAll(includePinned: Boolean): Int = 0
             override suspend fun purgeExpiredRecords(retentionDays: Int): Int = 0
         }

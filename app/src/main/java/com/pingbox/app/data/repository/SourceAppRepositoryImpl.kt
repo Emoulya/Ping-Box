@@ -51,11 +51,6 @@ class SourceAppRepositoryImpl @Inject constructor(
         emitAll(dao.observeAllowedPackages().map { it.toSet() })
     }
 
-    override suspend fun isPackageAllowed(packageName: String): Boolean =
-        withContext(dispatcherProvider.io) {
-            databaseProvider.get().allowedAppDao().isPackageAllowed(packageName) == true
-        }
-
     override suspend fun syncInstalledApps() = withContext(dispatcherProvider.io) {
         val pm = context.packageManager
         val ownPackage = context.packageName
@@ -129,23 +124,6 @@ class SourceAppRepositoryImpl @Inject constructor(
                 updatedAt = System.currentTimeMillis()
             )
         }
-
-    override suspend fun ensureDiscoveredSource(
-        packageName: String,
-        appName: String,
-        isSystemApp: Boolean
-    ) = withContext(dispatcherProvider.io) {
-        if (packageName == context.packageName) return@withContext
-        databaseProvider.get().allowedAppDao().insertIfAbsent(
-            AllowedAppEntity(
-                packageName = packageName,
-                appName = appName,
-                isAllowed = false,
-                isSystemApp = isSystemApp,
-                updatedAt = System.currentTimeMillis()
-            )
-        )
-    }
 
     private fun queryActivitiesSafe(pm: PackageManager, intent: Intent): List<ResolveInfo> {
         return runCatching {

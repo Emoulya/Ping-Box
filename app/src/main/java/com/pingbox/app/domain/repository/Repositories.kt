@@ -17,7 +17,6 @@ interface NotificationRepository {
     suspend fun togglePin(recordId: Long): Boolean?
     suspend fun deleteRecord(recordId: Long)
     suspend fun deleteDay(epochDay: Long, includePinned: Boolean): Int
-    suspend fun deleteByPackage(packageName: String, includePinned: Boolean): Int
     suspend fun deleteAll(includePinned: Boolean): Int
     suspend fun purgeExpiredRecords(retentionDays: Int): Int
 }
@@ -25,11 +24,9 @@ interface NotificationRepository {
 interface SourceAppRepository {
     fun observeSourceApps(showSystemApps: Boolean, query: String): Flow<List<SourceApp>>
     fun observeAllowedPackages(): Flow<Set<String>>
-    suspend fun isPackageAllowed(packageName: String): Boolean
     suspend fun syncInstalledApps()
     suspend fun setAppAllowed(packageName: String, appName: String, isSystemApp: Boolean, allowed: Boolean)
     suspend fun setAllAllowed(packageNames: List<String>, allowed: Boolean)
-    suspend fun ensureDiscoveredSource(packageName: String, appName: String, isSystemApp: Boolean)
 }
 
 interface SettingsRepository {

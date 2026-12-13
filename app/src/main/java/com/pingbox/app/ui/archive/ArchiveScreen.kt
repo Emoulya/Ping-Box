@@ -45,8 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pingbox.app.core.util.DateFormatter
 import com.pingbox.app.domain.model.DailySummary
@@ -77,10 +75,7 @@ fun ArchiveScreen(
 
     var showAppFilterSheet by remember { mutableStateOf(false) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.healthMonitor.refreshStatus()
-    }
+    val appNameLookup = remember(uiState.recordedApps) { uiState.recordedApps.toMap() }
 
     LazyColumn(
         modifier = modifier
@@ -180,11 +175,7 @@ fun ArchiveScreen(
             } else {
                 item(key = "search_count") {
                     Text(
-                        text = if (uiState.hasMoreSearchResults) {
-                            "150+ hasil, persempit pencarian"
-                        } else {
-                            "${uiState.searchResults.size} hasil ditemukan"
-                        },
+                        text = "${uiState.searchResults.size} hasil ditemukan",
                         style = PingBoxMonoStyle.copy(
                             fontSize = MaterialTheme.typography.labelSmall.fontSize
                         ),
@@ -225,7 +216,7 @@ fun ArchiveScreen(
                 items(uiState.dailySummaries, key = { it.epochDay }) { summary ->
                     DailySummaryCard(
                         summary = summary,
-                        appNameLookup = uiState.recordedApps.toMap(),
+                        appNameLookup = appNameLookup,
                         onClick = { onOpenDay(summary.epochDay) }
                     )
                 }

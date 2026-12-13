@@ -98,12 +98,6 @@ class AppLockManager @Inject constructor(
         _isLocked.value = false
     }
 
-    fun lockNow() {
-        if (isLockEnabled) {
-            _isLocked.value = true
-        }
-    }
-
     fun canUseDeviceAuthentication(): Boolean {
         val manager = BiometricManager.from(context)
         val result = manager.canAuthenticate(BIOMETRIC_STRONG or BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
