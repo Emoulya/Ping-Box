@@ -59,7 +59,11 @@ object FtsQuerySanitizer {
             ""
         }
         val sql = buildString {
-            append("SELECT nr.* FROM notification_records nr ")
+            append(
+                "SELECT nr.*, " +
+                    "(SELECT COUNT(*) FROM notification_messages m WHERE m.recordId = nr.id) AS messageCount " +
+                    "FROM notification_records nr "
+            )
             if (joinFts.isNotEmpty()) append(joinFts).append(' ')
             if (whereSql.isNotEmpty()) {
                 append("WHERE ").append(whereSql).append(' ')

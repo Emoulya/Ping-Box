@@ -116,14 +116,14 @@ fun NotificationRowCard(
                 )
             }
 
-            if (record.messages.size > 1 || record.isSystemRedacted || record.dismissedAt != null) {
+            if (record.messageCount > 1 || record.isSystemRedacted || record.dismissedAt != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(PingBoxSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = PingBoxSpacing.xxs)
                 ) {
-                    if (record.messages.size > 1) {
-                        MetaTag(label = "${record.messages.size} pesan beruntun")
+                    if (record.messageCount > 1) {
+                        MetaTag(label = "${record.messageCount} pesan beruntun")
                     }
                     if (record.isSystemRedacted) {
                         MetaTag(label = "Konten disamarkan OS")

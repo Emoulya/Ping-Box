@@ -34,7 +34,8 @@ data class NotificationRecord(
     val receivedDateEpochDay: Long,
     val updatedAt: Long,
     val dismissedAt: Long?,
-    val messages: List<ChatMessageItem> = emptyList()
+    val messages: List<ChatMessageItem> = emptyList(),
+    val messageCount: Int = messages.size
 )
 
 /**
